@@ -276,40 +276,152 @@ def mat_quilt(name, base=(0.11, 0.065, 0.045), seam=(0.035, 0.022, 0.016), cell=
     L.new(h, bp.inputs['Height']); L.new(bp.outputs['Normal'], P.inputs['Normal'])
     return m
 
-def mat_glass(name):
+def mat_worn(name, base, wear=None, grime=(0.02, 0.012, 0.008), metal=0.0, rough=(0.5, 0.4, 0.75), mscale=18.0,
+             stretch=(1, 1, 1), wear_ramp=(0.45, 0.8), ao=0.012, grime_k=1.0, bump=0.0, bscale=220.0, grain=0.0,
+             gscale=900.0, spec=None, rust=None, rust_ramp=(0.6, 0.7), rust_scale=9.0, rust_metal=0.0, emis=None, estr=0.0):
+    """Material gastado: manchas de desgaste (ruido), suciedad en los recovecos (oclusión ambiental), óxido o pátina
+    opcional y relieve fino (ruido + grano de Voronoi). Funciona en Cycles y en EEVEE."""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; N, L = nt.nodes, nt.links; P = N.get('Principled BSDF')
+    P.inputs['Metallic'].default_value = metal; P.inputs['Roughness'].default_value = rough[0]
+    P.inputs['Base Color'].default_value = (*base, 1)
+    m.diffuse_color = (*base, 1); m.metallic = metal; m.roughness = rough[0]
+    if spec is not None: P.inputs['Specular IOR Level'].default_value = spec
+    tc = N.new('ShaderNodeTexCoord')
+    mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = stretch; L.new(tc.outputs['Object'], mp.inputs['Vector'])
+    def mix_col(fac, a, b):
+        x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.clamp_factor = True
+        L.new(fac, sock(x.inputs, 'Factor_Float'))
+        for ident, v in (('A_Color', a), ('B_Color', b)):
+            if isinstance(v, tuple): sock(x.inputs, ident).default_value = (*v, 1)
+            else: L.new(v, sock(x.inputs, ident))
+        return sock(x.outputs, 'Result_Color')
+    def mix_f(fac, a, b):
+        x = N.new('ShaderNodeMix'); x.data_type = 'FLOAT'; x.clamp_factor = True
+        L.new(fac, sock(x.inputs, 'Factor_Float'))
+        for ident, v in (('A_Float', a), ('B_Float', b)):
+            if isinstance(v, (int, float)): sock(x.inputs, ident).default_value = v
+            else: L.new(v, sock(x.inputs, ident))
+        return sock(x.outputs, 'Result_Float')
+    def remap(src, a, b):
+        r = N.new('ShaderNodeMapRange'); L.new(src, r.inputs['Value'])
+        r.inputs['From Min'].default_value = a; r.inputs['From Max'].default_value = b; r.clamp = True
+        return r.outputs['Result']
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = mscale; nz.inputs['Detail'].default_value = 8.0
+    nz.inputs['Roughness'].default_value = 0.62; L.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    wm = remap(nz.outputs['Fac'], *wear_ramp)
+    col = mix_col(wm, base, wear) if wear is not None else base
+    rgh = mix_f(wm, rough[0], rough[1]); met = metal
+    if rust is not None:
+        nr = N.new('ShaderNodeTexNoise'); nr.inputs['Scale'].default_value = rust_scale; nr.inputs['Detail'].default_value = 10.0
+        nr.inputs['Roughness'].default_value = 0.7; L.new(tc.outputs['Object'], nr.inputs['Vector'])
+        rm = remap(nr.outputs['Fac'], *rust_ramp)
+        col = mix_col(rm, col, rust); rgh = mix_f(rm, rgh, 0.85); met = mix_f(rm, metal, rust_metal)
+    ao_n = N.new('ShaderNodeAmbientOcclusion'); ao_n.inputs['Distance'].default_value = ao
+    try: ao_n.samples = 16
+    except Exception: pass
+    g = remap(ao_n.outputs['AO'], 1.0, 1.0 - 0.55 / max(0.2, grime_k))
+    col = mix_col(g, col, grime); rgh = mix_f(g, rgh, rough[2])
+    if isinstance(col, tuple): P.inputs['Base Color'].default_value = (*col, 1)
+    else: L.new(col, P.inputs['Base Color'])
+    L.new(rgh, P.inputs['Roughness'])
+    if isinstance(met, (int, float)): P.inputs['Metallic'].default_value = met
+    else: L.new(met, P.inputs['Metallic'])
+    if bump > 0 or grain > 0:
+        h = None
+        if bump > 0:
+            nb = N.new('ShaderNodeTexNoise'); nb.inputs['Scale'].default_value = bscale; nb.inputs['Detail'].default_value = 6.0
+            L.new(tc.outputs['Object'], nb.inputs['Vector']); h = mathn(nt, 'MULTIPLY', nb.outputs['Fac'], bump)
+        if grain > 0:
+            vo = N.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = gscale
+            L.new(tc.outputs['Object'], vo.inputs['Vector'])
+            gv = mathn(nt, 'MULTIPLY', vo.outputs['Distance'], grain)
+            h = gv if h is None else mathn(nt, 'ADD', h, gv)
+        bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.0; bp.inputs['Distance'].default_value = 0.0006
+        L.new(h, bp.inputs['Height']); L.new(bp.outputs['Normal'], P.inputs['Normal'])
+    if emis is not None:
+        P.inputs['Emission Color'].default_value = (*emis, 1); P.inputs['Emission Strength'].default_value = estr
+    return m
+
+def mat_mesh(name, cell=0.0042):
+    """Rejilla de malla romboidal (usa la UV en metros)."""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; N, L = nt.nodes, nt.links; P = N.get('Principled BSDF')
+    m.diffuse_color = (0.05, 0.045, 0.04, 1)
+    tc = N.new('ShaderNodeTexCoord'); sep = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['UV'], sep.inputs[0])
+    k = pi / cell
+    a = mathn(nt, 'ABSOLUTE', mathn(nt, 'SINE', mathn(nt, 'MULTIPLY', mathn(nt, 'ADD', sep.outputs[0], sep.outputs[1]), k)))
+    b = mathn(nt, 'ABSOLUTE', mathn(nt, 'SINE', mathn(nt, 'MULTIPLY', mathn(nt, 'SUBTRACT', sep.outputs[0], sep.outputs[1]), k)))
+    def wire(s):
+        r = N.new('ShaderNodeMapRange'); L.new(s, r.inputs['Value'])
+        r.inputs['From Min'].default_value = 0.16; r.inputs['From Max'].default_value = 0.36
+        r.inputs['To Min'].default_value = 1.0; r.inputs['To Max'].default_value = 0.0
+        return r.outputs['Result']
+    w = mathn(nt, 'MAXIMUM', wire(a), wire(b))
+    x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'
+    L.new(w, sock(x.inputs, 'Factor_Float'))
+    sock(x.inputs, 'A_Color').default_value = (0.004, 0.003, 0.003, 1); sock(x.inputs, 'B_Color').default_value = (0.16, 0.12, 0.07, 1)
+    L.new(sock(x.outputs, 'Result_Color'), P.inputs['Base Color'])
+    L.new(w, P.inputs['Metallic'])
+    rr = N.new('ShaderNodeMapRange'); L.new(w, rr.inputs['Value']); rr.inputs['To Min'].default_value = 0.9; rr.inputs['To Max'].default_value = 0.42
+    L.new(rr.outputs['Result'], P.inputs['Roughness'])
+    bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.9; bp.inputs['Distance'].default_value = 0.0012
+    L.new(w, bp.inputs['Height']); L.new(bp.outputs['Normal'], P.inputs['Normal'])
+    return m
+
+def mat_glass(name, tint=(0.62, 0.78, 0.84), frac=0.07, fres=0.45):
+    """Cristal: mezcla de transparente y un dieléctrico azulado (refleja con Fresnel, sin espejo metálico)."""
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; N, L = nt.nodes, nt.links; N.clear()
     out = N.new('ShaderNodeOutputMaterial'); mix = N.new('ShaderNodeMixShader')
-    tr = N.new('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (0.82, 0.93, 0.97, 1)
-    gl = N.new('ShaderNodeBsdfPrincipled'); gl.inputs['Base Color'].default_value = (0.9, 0.96, 1.0, 1)
-    gl.inputs['Metallic'].default_value = 1.0; gl.inputs['Roughness'].default_value = 0.04
+    tr = N.new('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (0.90, 0.97, 1.0, 1)
+    gl = N.new('ShaderNodeBsdfPrincipled'); gl.inputs['Base Color'].default_value = (*tint, 1)
+    gl.inputs['Metallic'].default_value = 0.0; gl.inputs['Roughness'].default_value = 0.05
+    gl.inputs['Specular IOR Level'].default_value = 0.8
     fr = N.new('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.5
-    fac = mathn(nt, 'ADD', mathn(nt, 'MULTIPLY', fr.outputs[0], 0.85), 0.10, clamp=True)
+    fac = mathn(nt, 'ADD', mathn(nt, 'MULTIPLY', fr.outputs[0], fres), frac, clamp=True)
     L.new(fac, mix.inputs[0]); L.new(tr.outputs[0], mix.inputs[1]); L.new(gl.outputs[0], mix.inputs[2])
     L.new(mix.outputs[0], out.inputs['Surface'])
-    m.diffuse_color = (0.75, 0.88, 0.95, 0.35)
+    m.diffuse_color = (*tint, 0.3)
     for at, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
         try: setattr(m, at, val); break
         except Exception: pass
     m.use_backface_culling = False
     return m
 
+
 def make_materials():
     M = {}
-    M['leather'] = mat_pbr('Leather', (0.080, 0.021, 0.0095), (0.20, 0.066, 0.030), 0.0, 0.62, 0.45, scale=14, ramp=(0.5, 0.88), bump=0.35, bscale=260, spec=0.3)
-    M['pad'] = mat_pbr('Leather_Pad', (0.11, 0.032, 0.014), (0.26, 0.09, 0.04), 0.0, 0.58, 0.42, scale=22, ramp=(0.45, 0.85), bump=0.3, bscale=260, spec=0.3)
-    M['dark'] = mat_pbr('Leather_Dark', (0.045, 0.024, 0.016), (0.09, 0.05, 0.032), 0.0, 0.62, 0.5, scale=30, bump=0.25, bscale=260)
+    M['leather'] = mat_worn('Leather', (0.072, 0.019, 0.0085), (0.19, 0.062, 0.028), (0.016, 0.006, 0.003), 0.0, (0.6, 0.45, 0.78),
+                            mscale=9, stretch=(1, 1, 2.6), wear_ramp=(0.52, 0.92), ao=0.02, grime_k=1.1, bump=0.22, bscale=110,
+                            grain=0.45, gscale=750, spec=0.35)
+    M['pad'] = mat_worn('Leather_Pad', (0.10, 0.03, 0.013), (0.25, 0.085, 0.037), (0.02, 0.007, 0.004), 0.0, (0.56, 0.42, 0.78),
+                        mscale=16, wear_ramp=(0.5, 0.9), ao=0.012, grime_k=1.3, bump=0.2, bscale=140, grain=0.45, gscale=750, spec=0.35)
+    M['dark'] = mat_worn('Leather_Dark', (0.038, 0.02, 0.013), (0.085, 0.048, 0.03), (0.01, 0.006, 0.004), 0.0, (0.62, 0.5, 0.8),
+                         mscale=22, ao=0.012, bump=0.18, bscale=150, grain=0.4, gscale=750, spec=0.35)
     M['quilt'] = mat_quilt('Leather_Quilted')
-    M['brass'] = mat_pbr('Brass', (0.34, 0.215, 0.075), (0.095, 0.058, 0.024), 1.0, 0.36, 0.66, scale=45, ramp=(0.30, 0.85), bump=0.06, bscale=300)
-    M['steel'] = mat_pbr('Steel_Worn', (0.20, 0.175, 0.15), (0.075, 0.062, 0.05), 0.9, 0.42, 0.68, scale=35, ramp=(0.4, 0.75), bump=0.08, bscale=300)
-    M['copper'] = mat_pbr('Copper', (0.58, 0.22, 0.11), (0.22, 0.08, 0.04), 1.0, 0.27, 0.45, scale=40, ramp=(0.5, 0.85))
-    M['iron'] = mat_pbr('Iron_Dark', (0.055, 0.05, 0.045), (0.11, 0.095, 0.08), 0.8, 0.45, 0.6, scale=60)
-    M['rubber'] = mat_pbr('Hose', (0.035, 0.033, 0.03), (0.08, 0.072, 0.06), 0.45, 0.42, 0.55, scale=50)
+    M['brass'] = mat_worn('Brass', (0.34, 0.215, 0.07), (0.64, 0.45, 0.17), (0.035, 0.022, 0.009), 1.0, (0.42, 0.24, 0.74),
+                          mscale=32, wear_ramp=(0.6, 0.9), ao=0.010, grime_k=1.7, bump=0.07, bscale=420,
+                          rust=(0.06, 0.045, 0.024), rust_ramp=(0.5, 0.66), rust_scale=13, rust_metal=0.3)
+    M['steel'] = mat_worn('Steel_Worn', (0.105, 0.096, 0.086), (0.23, 0.215, 0.195), (0.028, 0.022, 0.018), 0.9, (0.48, 0.34, 0.78),
+                          mscale=24, wear_ramp=(0.62, 0.92), ao=0.01, grime_k=1.2, bump=0.08, bscale=320,
+                          rust=(0.13, 0.055, 0.022), rust_ramp=(0.54, 0.68), rust_scale=8)
+    M['copper'] = mat_worn('Copper', (0.46, 0.17, 0.08), (0.70, 0.31, 0.16), (0.05, 0.025, 0.012), 1.0, (0.36, 0.24, 0.66),
+                           mscale=40, wear_ramp=(0.6, 0.9), ao=0.008, rust=(0.09, 0.16, 0.12), rust_ramp=(0.66, 0.74), rust_scale=11)
+    M['iron'] = mat_worn('Iron_Dark', (0.05, 0.045, 0.04), (0.11, 0.095, 0.08), (0.01, 0.008, 0.006), 0.8, (0.45, 0.4, 0.7), mscale=60)
+    M['rubber'] = mat_worn('Hose', (0.032, 0.03, 0.027), (0.075, 0.068, 0.058), (0.008, 0.007, 0.006), 0.5, (0.42, 0.34, 0.6),
+                           mscale=50, ao=0.006)
     M['black'] = mat_pbr('Black', (0.008, 0.007, 0.006), None, 0.0, 0.6)
     M['glow'] = mat_pbr('Glow_Amber', (1.0, 0.5, 0.1), None, 0.0, 0.3, emis=(1.0, 0.42, 0.05), estr=9.0)
-    M['face'] = mat_pbr('Gauge_Face', (0.66, 0.58, 0.40), (0.45, 0.36, 0.22), 0.0, 0.45, None, scale=80, ramp=(0.55, 0.9))
+    M['face'] = mat_worn('Gauge_Face', (0.74, 0.68, 0.52), (0.55, 0.46, 0.30), (0.2, 0.15, 0.09), 0.0, (0.4, 0.45, 0.6),
+                         mscale=140, wear_ramp=(0.6, 0.95), ao=0.004)
+    M['red'] = mat_pbr('Needle_Red', (0.70, 0.015, 0.008), None, 0.0, 0.3)
+    M['thread'] = mat_pbr('Thread', (0.30, 0.22, 0.13), None, 0.0, 0.7)
+    M['mesh'] = mat_mesh('Mesh_Grille')
     M['glass'] = mat_glass('Glass')
+    M['glass_gauge'] = mat_glass('Glass_Gauge', tint=(0.92, 0.92, 0.9), frac=0.0, fres=0.22)
     return M
+
 
 # ----------------------------------------------------------------------------------------------- piezas
 def build_shell(M, root):
@@ -340,11 +452,12 @@ def band_edges():
     """Banda de acero sobre la frente: bordes en función de psi (grados)."""
     def gf(psi):
         a = abs(psi)
-        return 21.5 if a <= 14 else (lerp(21.5, 13.0, (a - 14) / 26) if a <= 40 else 13.0)
+        return 21.5 if a <= 14 else (lerp(21.5, 9.0, (a - 14) / 30) if a <= 44 else 9.0)
     def gb(psi):
         a = abs(psi)
         return 40.0 - 6.0 * max(0.0, 1 - a / 22) + 12.0 * sstep(40, 74, a)
     return gf, gb
+
 
 def build_band(M, root):
     gf, gb = band_edges()
@@ -599,47 +712,85 @@ def build_hoses(M, root):
         hp.add(*sweep_geom(pts, transport_ups(pts, V((0, 0, 1))), prof_circle(0.0078, 12), scales=sc))
     hp.obj('Hoses', M['rubber'], root, smooth=True)
 
+JAW_T = (0.116, -0.028, -0.056)       # protección de la mejilla: extremo de arriba (bajo el engranaje)
+JAW_B = (0.048, -0.098, -0.200)       # extremo de abajo (barbilla)
+
+def jaw_guard(sgn):
+    """Marco local de la protección de la mejilla (x a lo largo, z hacia fuera, -y hacia la visera en el lado +X),
+    su contorno, el inserto de acero y el borde delantero en coordenadas del mundo."""
+    Pt, Pb = V((sgn * JAW_T[0], JAW_T[1], JAW_T[2])), V((sgn * JAW_B[0], JAW_B[1], JAW_B[2]))
+    a = (Pb - Pt); Lg = a.length; a.normalize()
+    n0 = V((sgn * 0.68, -0.70, 0.05)).normalized()
+    Mc = basis(Pt, n0, a)
+    outline = [(-0.012, -0.012), (0.006, -0.017), (Lg * 0.55, -0.020), (Lg - 0.012, -0.034), (Lg + 0.012, -0.041),
+               (Lg + 0.030, -0.032), (Lg + 0.036, -0.010), (Lg + 0.022, 0.016), (Lg * 0.62, 0.025), (0.030, 0.025),
+               (-0.006, 0.014)]
+    ins = [(0.022, -0.015), (Lg * 0.55, -0.017), (Lg - 0.006, -0.022), (Lg + 0.012, -0.010), (Lg - 0.004, 0.010),
+           (Lg * 0.62, 0.015), (0.034, 0.015), (0.014, 0.0)]
+    front = [Mc @ V((x, y * sgn, 0.0)) for x, y in outline[:5]]
+    if sgn < 0:
+        outline = [(x, -y) for x, y in outline][::-1]; ins = [(x, -y) for x, y in ins][::-1]
+    return Mc, Lg, n0, outline, ins, front
+
 def build_jaw(M, root):
-    """Protecciones de las mejillas, barra de la barbilla, mentonera, rejillas laterales y forro interior."""
+    """Protecciones de las mejillas (con el gancho de la barbilla), mentonera, boca fija bajo la visera y forro interior."""
     br, st, dk, bl = Parts(), Parts(), Parts(), Parts()
     for sgn in (1, -1):
-        Pt, Pb = V((sgn * 0.121, -0.022, -0.050)), V((sgn * 0.068, -0.106, -0.184))
-        a = (Pb - Pt); Lg = a.length; a.normalize()
-        n0 = V((sgn * 0.55, -0.83, 0.10)).normalized()
-        Mc = basis(Pt, n0, a)                    # x local = a lo largo de la pieza, z = hacia fuera
-        outline = [(-0.012, -0.014), (0.004, -0.026), (Lg - 0.036, -0.027), (Lg + 0.002, -0.013), (Lg + 0.009, 0.007),
-                   (Lg - 0.008, 0.025), (0.026, 0.026), (-0.008, 0.015)]
-        if sgn < 0: outline = [(x, -y) for x, y in outline][::-1]
-        br.prism(Mc, outline, -0.012, 0.0)
-        ins = [(0.022, -0.016), (Lg - 0.052, -0.017), (Lg - 0.036, 0.0), (Lg - 0.052, 0.017), (0.034, 0.017), (0.014, 0.0)]
-        if sgn < 0: ins = [(x, -y) for x, y in ins][::-1]
+        Mc, Lg, n0, outline, ins, _ = jaw_guard(sgn)
+        br.prism(Mc, outline, -0.013, 0.0)
         st.prism(Mc, ins, -0.002, 0.0028)
-        dk.cyl(Mc @ Matrix.Translation((0.008, 0.0, 0.0018)), 0.0055, 0.0055, 0.0044, 16)
-        br.cyl(Mc @ Matrix.Translation((Lg - 0.018, 0.002, 0.0022)), 0.0062, 0.0062, 0.0052, 6)
-        for x in (Lg * 0.32, Lg * 0.55):
-            for y in (-0.016, 0.016): br.rivet(Mc @ V((x, y, 0.0)), n0, 0.0018)
-        # rejilla de malla en el lateral de la cara (detrás de la visera)
-        vs = []
-        NU, NVg = 8, 10
-        for v in range(NVg + 1):
-            for u in range(NU + 1):
-                phi = sgn * lerp(62, 86, u / NU); th = lerp(96, 136, v / NVg)
-                vs.append(dome_pt(rad(phi), rad(th), 0.0016)[0])
-        fs = [(j * (NU + 1) + i, j * (NU + 1) + i + 1, (j + 1) * (NU + 1) + i + 1, (j + 1) * (NU + 1) + i) for j in range(NVg) for i in range(NU)]
-        dk.add(vs, fs)
-    # barra de la barbilla y mentonera
+        dk.cyl(Mc @ Matrix.Translation((0.010, 0.0, 0.0018)), 0.0058, 0.0058, 0.0044, 16)
+        bl.cyl(Mc @ Matrix.Translation((0.010, 0.0, 0.0021)), 0.0032, 0.0032, 0.0044, 12)
+        hb = Mc @ Matrix.Translation((Lg + 0.012, sgn * -0.018, 0.0024))
+        br.cyl(hb, 0.0068, 0.0068, 0.0052, 6); dk.cyl(hb @ Matrix.Translation((0, 0, 0.0026)), 0.0036, 0.0036, 0.0012, 12)
+        for x in (Lg * 0.30, Lg * 0.52, Lg * 0.74):
+            for y in (-0.021, 0.020): br.rivet(Mc @ V((x, y * (1 if sgn > 0 else -1), 0.0)), n0, 0.0018)
+        # ranura oscura del gancho
+        bl.prism(Mc, [(Lg - 0.010, -0.026 * sgn), (Lg + 0.006, -0.030 * sgn), (Lg + 0.004, -0.022 * sgn), (Lg - 0.010, -0.019 * sgn)], 0.0, 0.0006)
+        # placa en V que une el gancho con la mentonera
+        p0, p1 = V((sgn * 0.046, -0.128, -0.196)), V((sgn * 0.020, -0.156, -0.206))
+        t = (p1 - p0); Lc = t.length; t.normalize(); n = V((sgn * 0.45, -0.89, 0.05)); n = (n - t * n.dot(t)).normalized()
+        Mp = basis((p0 + p1) / 2, n, t)
+        br.prism(Mp, [(-Lc / 2 - 0.004, -0.017), (Lc / 2 + 0.004, -0.020), (Lc / 2 + 0.004, 0.016), (-Lc / 2 - 0.004, 0.018)], -0.012, 0.0)
+        br.rivet(Mp @ V((-Lc / 2 + 0.004, 0.0, 0.0)), n, 0.0021)
+    # mentonera: bloque de latón, placa de acero y labio inferior
+    br.box(Matrix.Translation(V((0, -0.152, -0.212))), 0.050, 0.036, 0.050)
+    br.box(Matrix.Translation(V((0, -0.160, -0.240))), 0.044, 0.032, 0.014)
+    st.box(Matrix.Translation(V((0, -0.1705, -0.208))), 0.030, 0.004, 0.032)
+    for x in (-0.016, 0.016):
+        br.cyl(basis(V((x, -0.1725, -0.222)), V((0, -1, 0))), 0.0036, 0.0036, 0.004, 6)
+    # boca fija: cuero oscuro desde el borde inferior de la visera hasta la mentonera y las mejillas, con ranuras
+    up = [vp('RB', 1), vp('BC1', 1), vp('BCc', 1), vp('BCc', -1), vp('BC1', -1), vp('RB', -1)]
+    up = [p - (p - VC).normalized() * 0.015 + V((0, 0, -0.006)) for p in up]
+    up = catmull(up, 8)
+    NVm = 5; vs = []
+    for j in range(NVm + 1):
+        f = j / NVm
+        for p in up:
+            q = V((p.x * (1 - 0.22 * f), p.y + 0.014 * f, p.z - 0.046 * f))
+            vs.append(q)
+    nu = len(up)
+    fs = [(j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i) for j in range(NVm) for i in range(nu - 1)]
+    mo = mesh_obj('Jaw_Mouth', vs, fs, [M['dark']], root, True, outward=V((0, -0.05, -0.12)))
+    so = mo.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.004; so.offset = -1.0
+    # ranuras inclinadas a los dos lados del cierre y receptor del cierre
+    k0 = nu // 2
     for sgn in (1, -1):
-        a, b = V((sgn * 0.072, -0.108, -0.188)), V((sgn * 0.024, -0.152, -0.209))
-        t = (b - a); Lc = t.length; t.normalize(); n = V((sgn * 0.35, -0.93, 0.05)).normalized(); n = (n - t * n.dot(t)).normalized()
-        Mp = basis((a + b) / 2, n, t)
-        br.prism(Mp, [(-Lc / 2 - 0.006, -0.016), (Lc / 2 + 0.004, -0.020), (Lc / 2 + 0.004, 0.018), (-Lc / 2 - 0.006, 0.020)], -0.014, 0.0)
-        st.prism(Mp, [(-Lc / 2 + 0.012, -0.007), (Lc / 2 - 0.010, -0.009), (Lc / 2 - 0.010, 0.007), (-Lc / 2 + 0.012, 0.009)], -0.002, 0.0024)
-        br.rivet(Mp @ V((-Lc / 2 + 0.002, 0.0, 0.0)), n, 0.0022)
-    br.box(Matrix.Translation(V((0, -0.158, -0.201))), 0.054, 0.032, 0.052)
-    br.box(Matrix.Translation(V((0, -0.174, -0.221))), 0.048, 0.030, 0.016)
-    st.box(Matrix.Translation(V((0, -0.1745, -0.194))), 0.030, 0.004, 0.024)
-    for x in (-0.018, 0.018): br.cyl(basis(V((x, -0.1745, -0.212)), V((0, -1, 0))), 0.0042, 0.0042, 0.004, 6)
-    cup = Parts(); vs = []; NU = 16
+        for k in range(3):
+            i = k0 + sgn * (3 + 2 * k)
+            if not (0 <= i < nu - 1): continue
+            pa, pb_ = vs[1 * nu + i], vs[3 * nu + i + sgn]
+            t = (pb_ - pa); Ls = t.length; t.normalize()
+            nn = (pa - V((0, -0.05, -0.12))); nn = (nn - t * nn.dot(t)).normalized()
+            bl.box(basis((pa + pb_) / 2 + nn * 0.0006, nn, t), Ls, 0.0032, 0.002)
+    pc = vs[2 * nu + k0]; nn = (pc - V((0, -0.05, -0.12))).normalized()
+    br.box(basis(pc + nn * 0.002, nn, V((1, 0, 0))), 0.030, 0.014, 0.004)
+    br.obj('Jaw_Brass', M['brass'], root, bevel=0.0018, bevel_seg=2)
+    st.obj('Jaw_Steel', M['steel'], root, bevel=0.001)
+    dk.obj('Jaw_Dark', M['iron'], root, smooth=True)
+    bl.obj('Jaw_Slots', M['black'], root)
+    # copa interior de la barbilla
+    cup = Parts(); vs = []
     path = catmull([V((-0.080, -0.090, 0)), V((-0.048, -0.128, 0)), V((0, -0.142, 0)), V((0.048, -0.128, 0)), V((0.080, -0.090, 0))], 6)
     for z in (-0.212, -0.192, -0.168):
         for p in path: vs.append(V((p.x, p.y + 0.012 + (0.006 if z > -0.18 else 0.0), z)))
@@ -648,10 +799,6 @@ def build_jaw(M, root):
     co = cup.obj('Jaw_Liner', M['dark'], root, smooth=True, recalc=False)
     finish_mesh(co.data, outward=V((0, 0.05, -0.19)))
     so = co.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.006
-    br.obj('Jaw_Brass', M['brass'], root, bevel=0.0018, bevel_seg=2)
-    st.obj('Jaw_Steel', M['steel'], root, bevel=0.001)
-    g = dk.obj('Jaw_Grille', M['iron'], root, smooth=True)
-    finish_mesh(g.data, outward=C)
     # forro interior: almohadillas de las mejillas y barboquejo
     pd = Parts()
     for sgn in (1, -1):
@@ -695,103 +842,197 @@ def build_gears(M, root, pivot):
     g = mg.obj('Gear_Main', M['brass'], pivot)
     return pn
 
-def visor_grid():
-    T = [V((0.046, -0.148, 0.056)), V((0.092, -0.114, 0.016)), V((0.106, -0.094, 0.018))]
-    Mr = [V((0.040, -0.212, -0.045)), V((0.091, -0.160, -0.040)), V((0.109, -0.106, -0.042))]
-    B = [V((0.046, -0.152, -0.138)), V((0.070, -0.138, -0.131)), V((0.094, -0.114, -0.112))]
-    row = lambda r: [mx(r[2]), mx(r[1]), mx(r[0]), r[0], r[1], r[2]]
-    return [row(T), row(Mr), row(B)]
+# Visera (cerrada, lado +X; el lado -X es su espejo). Topología leída de la lámina de perfil:
+# TR arriba en el centro, FP punta delantera, BCc/BC1 abajo, J1 esquina superior lateral, IB1-IB2 barra interior,
+# RT-RB borde trasero (paralelo a la pieza de la mejilla; RT es donde engancha la palanca del engranaje).
+VIS = {'TR': (0.046, -0.142, 0.058), 'J1': (0.104, -0.096, 0.014), 'FP': (0.039, -0.212, -0.050),
+       'IB1': (0.076, -0.142, -0.024), 'IB2': (0.072, -0.150, -0.064), 'RT': (0.128, -0.056, 0.010),
+       'RB': (0.088, -0.096, -0.118), 'BC1': (0.058, -0.138, -0.152), 'BCc': (0.028, -0.148, -0.150)}
+def vp(name, sgn=1): x, y, z = VIS[name]; return V((sgn * x, y, z))
+SIDE_PANES = [('TR', 'J1', 'IB1', 'FP'), ('FP', 'IB1', 'IB2', 'RB', 'BC1', 'BCc'), ('J1', 'RT', 'RB', 'IB2', 'IB1')]
+SIDE_EDGES = [('TR', 'J1'), ('J1', 'RT'), ('RT', 'RB'), ('RB', 'BC1'), ('BC1', 'BCc'), ('BCc', 'FP'), ('FP', 'TR'),
+              ('FP', 'IB1'), ('IB1', 'J1'), ('IB1', 'IB2'), ('IB2', 'RB')]
 
 VC = V((0.0, -0.060, -0.040))                         # centro aproximado de la visera (para orientar sus caras)
 
 def build_visor(M, pivot):
-    rows = visor_grid()
-    fr, gl, mo, sl = Parts(), [], Parts(), Parts()
-    W, D0, D1 = 0.0092, -0.0062, 0.0030
+    fr = Parts()
+    W, D0, D1 = 0.0092, -0.0050, 0.0030
     def beam(p0, p1):
         t = (p1 - p0); Lb = t.length; t.normalize(); mid = (p0 + p1) / 2
         n = (mid - VC); n = (n - t * n.dot(t)).normalized()
-        Mb = basis(mid + n * ((D0 + D1) / 2), n, t)
-        fr.box(Mb, Lb + W * 0.9, W, D1 - D0)
-        return t, n, Lb
-    for r in rows:
-        for c in range(5): beam(r[c], r[c + 1])
-    for c in range(6):
-        for k in range(2): beam(rows[k][c], rows[k + 1][c])
-    # remaches en las esquinas y a lo largo de las barras
-    for r in rows:
-        for p in r:
-            n = (p - VC).normalized(); fr.rivet(p + n * D1, n, 0.0024)
-    for (a, b) in [(rows[k][c], rows[k][c + 1]) for k in range(3) for c in range(5)] + [(rows[k][c], rows[k + 1][c]) for k in range(2) for c in range(6)]:
-        Lb = (b - a).length
-        for s in ([0.5] if Lb < 0.06 else [0.33, 0.67]):
-            p = a.lerp(b, s); n = (p - VC).normalized(); fr.rivet(p + n * D1, n, 0.0017)
-    # cristales (insertados y metidos hacia dentro)
-    verts, faces = [], []
-    for k in range(2):
-        for c in range(5):
-            q = [rows[k][c], rows[k][c + 1], rows[k + 1][c + 1], rows[k + 1][c]]
-            ce = sum(q, V()) / 4; n = (ce - VC).normalized(); base = len(verts)
-            for p in q:
-                d = (ce - p); verts.append(p + d.normalized() * min(0.0045, d.length * 0.4) - n * 0.0015)
-            faces.append((base, base + 1, base + 2, base + 3))
-    glass = mesh_obj('Visor_Glass', verts, faces, [M['glass']], pivot, True, outward=VC)
-    so = glass.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0022; so.offset = 0.0
-    # placa de la boca bajo la visera (con ranuras) y cierre
-    Brow = rows[2][1:5]
-    Bm = [V((p.x * 0.88, p.y + 0.007, p.z - 0.027)) for p in Brow]
-    vs = Brow + Bm
-    fsm = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6)]
-    mo.add(vs, fsm)
-    mob = mo.obj('Visor_Mouth', M['dark'], pivot, smooth=True, recalc=False)
-    finish_mesh(mob.data, outward=VC)
-    so = mob.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.005; so.offset = -1.0
-    for c in range(3):
-        a, b, a2, b2 = Brow[c], Brow[c + 1], Bm[c], Bm[c + 1]
-        for k in range(3):
-            v = 0.3 + 0.2 * k
-            p0, p1 = a.lerp(a2, v), b.lerp(b2, v)
-            t = (p1 - p0); Ls = t.length; t.normalize(); mid = (p0 + p1) / 2; n = (mid - VC).normalized()
-            sl.box(basis(mid + n * 0.0006, n, t), Ls * 0.62, 0.0032, 0.002)
-    pts = catmull(Bm, 6)
-    fr.add(*sweep_geom(pts, [(p - VC).normalized() for p in pts], prof_rect(0.006, -0.002, 0.003)))
-    p = rows[2][2].lerp(rows[2][3], 0.5); n = (p - VC).normalized()
-    fr.box(basis(p + n * 0.004 + V((0, 0, -0.012)), n, V((1, 0, 0))), 0.024, 0.02, 0.009)
-    # palancas: del cubo del engranaje al marco trasero de la visera
+        fr.box(basis(mid + n * ((D0 + D1) / 2), n, t), Lb + W * 0.9, W, D1 - D0)
+        for s in ([0.5] if Lb < 0.05 else [0.3, 0.7]):
+            p = p0.lerp(p1, s); fr.rivet(p + n * D1, n, 0.0017)
+    edges = [(vp('TR', -1), vp('TR', 1)), (vp('FP', -1), vp('FP', 1)), (vp('BCc', -1), vp('BCc', 1))]
     for sgn in (1, -1):
-        T2, M2 = rows[0][5 if sgn > 0 else 0], rows[1][5 if sgn > 0 else 0]
-        Lp = T2.lerp(M2, 0.35)
+        edges += [(vp(a, sgn), vp(b, sgn)) for a, b in SIDE_EDGES]
+    for a, b in edges: beam(a, b)
+    for sgn in (1, -1):
+        for k in VIS:
+            p = vp(k, sgn); n = (p - VC).normalized(); fr.rivet(p + n * D1, n, 0.0024)
+    # cristales: cada hueco del marco, metido hacia dentro y con un vértice central (los paños no son planos)
+    panes = [[vp('TR', -1), vp('TR', 1), vp('FP', 1), vp('FP', -1)], [vp('FP', -1), vp('FP', 1), vp('BCc', 1), vp('BCc', -1)]]
+    for sgn in (1, -1):
+        for pn in SIDE_PANES:
+            q = [vp(k, sgn) for k in pn]; panes.append(q if sgn > 0 else q[::-1])
+    verts, faces = [], []
+    for q in panes:
+        ce = sum(q, V()) / len(q); n = (ce - VC).normalized(); b0 = len(verts)
+        for p in q:
+            d = ce - p; verts.append(p + d.normalized() * min(0.0045, d.length * 0.4) - n * 0.0015)
+        verts.append(ce - n * 0.0015); c = len(verts) - 1
+        for i in range(len(q)): faces.append((b0 + i, b0 + (i + 1) % len(q), c))
+    glass = mesh_obj('Visor_Glass', verts, faces, [M['glass']], pivot, False, outward=VC)
+    so = glass.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0022; so.offset = 0.0
+    # lengüeta del cierre (encaja en el receptor de la boca fija)
+    p = vp('BCc', -1).lerp(vp('BCc', 1), 0.5); n = (p - VC).normalized()
+    fr.box(basis(p + n * 0.004 + V((0, 0, -0.011)), n, V((1, 0, 0))), 0.024, 0.02, 0.009)
+    # palancas: del cubo del engranaje a la esquina trasera RT de la visera
+    for sgn in (1, -1):
+        Lp = vp('RT', sgn)
         hub = V((sgn * 0.1335, 0, 0)); end = V((sgn * 0.1335, Lp.y, Lp.z))
         d = (end - hub); Ll = d.length; d.normalize()
         fr.box(basis((hub + end) / 2, V((sgn, 0, 0)), d), Ll, 0.0145, 0.0045)
         fr.cyl(basis(hub, V((sgn, 0, 0))), 0.0095, 0.0095, 0.0045, 20)
-        fr.cyl(basis(end, V((sgn, 0, 0))), 0.0072, 0.0072, 0.0045, 16)
-        fr.box(Matrix.Translation(V(((Lp.x + end.x) / 2, Lp.y, Lp.z))), abs(end.x - Lp.x) + 0.006, 0.012, 0.012)
+        fr.cyl(basis(end, V((sgn, 0, 0))), 0.0075, 0.0075, 0.0045, 16)
+        fr.box(Matrix.Translation(V(((Lp.x + end.x) / 2, Lp.y, Lp.z))), abs(end.x - Lp.x) + 0.008, 0.012, 0.012)
         fr.rivet(end + V((sgn * 0.0023, 0, 0)), V((sgn, 0, 0)), 0.0028)
     fo = fr.obj('Visor_Frame', M['brass'], pivot, bevel=0.0011, bevel_seg=2)
-    sl.obj('Visor_Mouth_Slots', M['black'], pivot)
     return fo
 
+def build_side_walls(M, root):
+    """Rejilla fija a cada lado de la cara, entre el borde trasero de la visera, el engranaje y la pieza de la mejilla:
+    cierra el lateral con la visera bajada y queda dentro del radio que barre la visera al abrirse."""
+    for sgn in (1, -1):
+        RT, RB = vp('RT', sgn), vp('RB', sgn)
+        p, e = V((RT.y, RT.z)), V((RB.y - RT.y, RB.z - RT.z))
+        pr = V((e.y, -e.x)).normalized()
+        if pr.dot(p) < 0: pr = -pr
+        p = p - pr * 0.0080                       # 8 mm por dentro del borde trasero de la visera (su barra mide 4,6 de medio ancho)
+        a_top = math.degrees(math.atan2(RT.z, -RT.y)) - 7.0
+        A = [lerp(-56.0, a_top, i / 40) for i in range(41)]; NR = 10
+        fe = [V((0, q.y, q.z)) for q in jaw_guard(sgn)[5]]
+        fe_ang = sum(math.degrees(math.atan2(q.z, -q.y)) for q in fe) / len(fe)
+        def r_guard(a):
+            d = V((0, -cos(rad(a)), sin(rad(a)))); best = None
+            for q0, q1 in zip(fe[:-1], fe[1:]):
+                e2 = q1 - q0; det = -d.y * e2.z + e2.y * d.z
+                if abs(det) < 1e-12: continue
+                t_ = (-q0.y * e2.z + e2.y * q0.z) / det; u_ = (d.y * q0.z - d.z * q0.y) / det
+                if -0.02 <= u_ <= 1.02 and t_ > 0: best = t_ if best is None else min(best, t_)
+            return best
+        verts, uvs = [], []
+        for a in A:
+            d = V((-cos(rad(a)), sin(rad(a))))
+            det = -d.x * e.y + e.x * d.y
+            t = (-p.x * e.y + e.x * p.y) / det; s = (d.x * p.y - d.y * p.x) / det
+            r1 = min(t, 0.15); xl = lerp(RT.x, RB.x, min(1.0, max(0.0, s))) - sgn * 0.0028
+            rg = r_guard(a)
+            if rg is None: r0 = 0.029 if a > fe_ang else r1 - 0.002
+            else: r0 = min(max(0.029, rg - 0.004), r1 - 0.002)
+            f0 = (r0 - 0.029) / (r1 - 0.029)
+            for j in range(NR + 1):
+                f = lerp(f0, 1.0, j / NR); r = lerp(0.029, r1, f); x = lerp(sgn * 0.1235, xl, f)
+                verts.append(V((x, -r * cos(rad(a)), r * sin(rad(a)))))
+        nr = NR + 1
+        faces = [(i * nr + j, i * nr + j + 1, (i + 1) * nr + j + 1, (i + 1) * nr + j) for i in range(len(A) - 1) for j in range(NR)]
+        luv = [(verts[k].y * 1.0, verts[k].z * 1.0) for f in faces for k in f]
+        ob = mesh_obj('Side_Grille_' + ('L' if sgn > 0 else 'R'), verts, faces, [M['mesh']], root, True, luv, outward=V((0, -0.03, -0.03)))
+        so = ob.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0016; so.offset = -1.0
+
+
 def build_gauge(M, root):
-    p, n = toward((0.113, 0.004, 0.064))
+    """Manómetro (lado +X): caja de latón, esfera envejecida con escala de 270°, zona roja, aguja roja, cristal y racor."""
+    p, _ = toward((0.113, 0.004, 0.064))
     n = V((0.92, -0.10, 0.38)).normalized()
-    Mg = basis(p + n * 0.007, n, V((0, 0, 1)))
-    br, fc, bl = Parts(), Parts(), Parts()
-    br.cyl(Mg, 0.0175, 0.0165, 0.010, 32)
-    br.cyl(Mg @ Matrix.Translation((0, 0, -0.008)), 0.008, 0.008, 0.012, 16)
-    tor = bmesh.ops.create_cone(br.bm, cap_ends=True, segments=32, radius1=0.0178, radius2=0.0178, depth=0.003, matrix=Mg @ Matrix.Translation((0, 0, 0.0055)))
-    fc.cyl(Mg @ Matrix.Translation((0, 0, 0.0052)), 0.0138, 0.0138, 0.0012, 32)
-    for k in range(12):
-        a = 2 * pi * k / 12
-        bl.box(Mg @ Matrix.Translation((0.0112 * cos(a), 0.0112 * sin(a), 0.006)) @ Matrix.Rotation(a, 4, 'Z'), 0.0032 if k % 3 == 0 else 0.002, 0.0008, 0.0006)
-    for a, Lh, w in ((rad(60), 0.0085, 0.0011), (rad(-35), 0.0110, 0.0008)):
-        bl.box(Mg @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((Lh / 2, 0, 0.0063)), Lh, w, 0.0005)
-    bl.cyl(Mg @ Matrix.Translation((0, 0, 0.0064)), 0.0012, 0.0012, 0.001, 10)
+    Mg = basis(p + n * 0.008, n, V((0, 0, 1)))            # x local ≈ arriba de la esfera
+    up, side = Mg.col[0].xyz, Mg.col[1].xyz
+    def dial(theta, r, z):                                 # theta: grados en sentido horario desde las 12
+        a = rad(theta); return Mg @ V((r * cos(a), -r * sin(a), z))
+    def dial_M(theta, r, z):
+        a = rad(theta); return Mg @ Matrix.Translation((r * cos(a), -r * sin(a), z)) @ Matrix.Rotation(-a, 4, 'Z')
+    br, fc, bl, rd = Parts(), Parts(), Parts(), Parts()
+    br.cyl(Mg @ Matrix.Translation((0, 0, -0.001)), 0.0172, 0.0168, 0.011, 40)
+    prof = [(0.0137, 0.0060), (0.0150, 0.0080), (0.0170, 0.0082), (0.0188, 0.0062), (0.0190, 0.0040), (0.0176, 0.0036)]
+    vs, fs = [], []; seg = 40
+    for k in range(seg):
+        a = 2 * pi * k / seg
+        for (r, z) in prof: vs.append(Mg @ V((r * cos(a), r * sin(a), z)))
+    m = len(prof)
+    for k in range(seg):
+        for j in range(m - 1):
+            a0, a1 = k * m + j, ((k + 1) % seg) * m + j
+            fs.append((a0, a1, a1 + 1, a0 + 1))
+    br.add(vs, fs)
+    for k in range(6):
+        a = 2 * pi * k / 6 + 0.3; br.rivet(Mg @ V((0.0180 * cos(a), 0.0180 * sin(a), 0.0083)), n, 0.0011)
+    fc.cyl(Mg @ Matrix.Translation((0, 0, 0.0050)), 0.0140, 0.0140, 0.0012, 40)
+    for k in range(28):                                     # escala de -135° a +135°, marcas cada 10° (gruesas cada 45°)
+        th = -135 + 10 * k
+        if th > 135: break
+        big = (th + 135) % 45 == 0
+        bl.box(dial_M(th, 0.0112 if big else 0.0118, 0.0059), 0.0034 if big else 0.0019, 0.0007 if big else 0.0005, 0.0004)
+    for th in range(-135, 136, 45):                         # «números»: puntos negros
+        bl.cyl(Mg @ Matrix.Translation((0.0080 * cos(rad(th)), -0.0080 * sin(rad(th)), 0.0059)), 0.00085, 0.00085, 0.0004, 8)
+    for th in range(84, 136, 2):                            # zona roja
+        rd.box(dial_M(th, 0.0121, 0.0058), 0.0026, 0.0020, 0.0003)
+    bl.box(Mg @ Matrix.Translation((-0.0058, 0.0, 0.0059)), 0.0016, 0.0058, 0.0003)   # placa del rótulo
+    th = 52.0                                               # aguja roja, afilada, con contrapeso
+    a = rad(th); ax, ay = cos(a), -sin(a); px_, py_ = -ay, ax
+    pts2 = [(ax * 0.0118, ay * 0.0118), (px_ * 0.0011, py_ * 0.0011), (-ax * 0.0038 + px_ * 0.0016, -ay * 0.0038 + py_ * 0.0016),
+            (-ax * 0.0038 - px_ * 0.0016, -ay * 0.0038 - py_ * 0.0016), (-px_ * 0.0011, -py_ * 0.0011)]
+    rd.prism(Mg, pts2, 0.0061, 0.0066)
+    br.cyl(Mg @ Matrix.Translation((0, 0, 0.0067)), 0.0016, 0.0013, 0.0012, 12)
+    # racor por debajo y tubito de cobre que entra en la calota
+    br.cyl(basis(dial(180, 0.0185, 0.0), up), 0.0034, 0.0034, 0.006, 6)
+    st = dial(180, 0.021, -0.001)
+    end, en = toward((0.112, 0.040, 0.018), 0.0)
+    pts = catmull([st, st - up * 0.008 + n * 0.002, end + en * 0.006 + V((0, -0.006, 0.004)), end], 10)
+    cp = Parts(); cp.add(*sweep_geom(pts, transport_ups(pts, side), prof_circle(0.0022, 10))); cp.obj('Gauge_Pipe', M['copper'], root, smooth=True)
+    br.cyl(basis(end + en * 0.002, en), 0.0036, 0.0036, 0.004, 12)
     br.obj('Gauge_Brass', M['brass'], root, smooth=True)
     fc.obj('Gauge_Face', M['face'], root, smooth=True)
     bl.obj('Gauge_Marks', M['black'], root)
-    gg = Parts(); gg.cyl(Mg @ Matrix.Translation((0, 0, 0.0075)), 0.0142, 0.0142, 0.0008, 32)
-    gg.obj('Gauge_Glass', M['glass'], root, smooth=True)
+    rd.obj('Gauge_Needle', M['red'], root)
+    gg = Parts(); gg.cyl(Mg @ Matrix.Translation((0, 0, 0.0074)), 0.0139, 0.0139, 0.0008, 40)
+    gg.obj('Gauge_Glass', M['glass_gauge'], root, smooth=True)
+
+def build_seams(M, root):
+    """Costuras: una a cada lado de la escalera de acolchados (surco + puntadas) y pespunte alrededor de cada acolchado."""
+    gr, th = Parts(), Parts()
+    def stitch(p, t, n, lng=0.0028):
+        th.box(basis(p + n * 0.0002, n, t), lng, 0.00075, 0.0007)
+    for sgn in (1, -1):
+        pts, ups = [], []
+        g = 44.0
+        while g <= 206.0:
+            p, nn = G(g, sgn * 28.0, -0.0004); pts.append(p); ups.append(nn); g += 0.8
+        gr.add(*sweep_geom(pts, ups, prof_circle(0.0012, 6)))
+        F = frames(pts, ups)
+        for (j, t_, p) in along(pts, 0.0048, 0.003, 0.003):
+            t, u, b = F[j]
+            for o in (-0.0026, 0.0026): stitch(p + b * o + u * 0.0004, t, u)
+    RIBS = [40, 58, 76, 94, 112, 130, 148, 166, 184, 202]; rows = RIBS + [211]
+    for k in range(len(rows) - 1):
+        ga, gb_ = rows[k] + 1.1, rows[k + 1] - 1.1
+        for sgn in (1, -1):
+            def pad_pt(uu, vv):
+                ps = sgn * lerp(2.6, 19.0, uu); gg = lerp(ga, gb_, vv)
+                puff = 0.0062 * (sin(pi * uu) ** 0.6) * (sin(pi * vv) ** 0.6)
+                return G(gg, ps, 0.0002 + puff + 0.0004)
+            loop = []
+            e = 0.12
+            for s in range(41): loop.append((lerp(e, 1 - e, s / 40), e))
+            for s in range(1, 41): loop.append((1 - e, lerp(e, 1 - e, s / 40)))
+            for s in range(1, 41): loop.append((lerp(1 - e, e, s / 40), 1 - e))
+            for s in range(1, 40): loop.append((e, lerp(1 - e, e, s / 40)))
+            pp = [pad_pt(*q) for q in loop]; pts = [q[0] for q in pp]
+            for (j, t_, p) in along(pts, 0.0042, 0.002, 0.002):
+                t = (pts[min(j + 1, len(pts) - 1)] - pts[j]).normalized(); stitch(p, t, pp[j][1], 0.0024)
+    gr.obj('Seams', M['dark'], root, smooth=True)
+    th.obj('Stitches', M['thread'], root)
+
 
 # ----------------------------------------------------------------------------------------------- escena y control
 def add_driver(ob, path, index, root, expr):
@@ -816,7 +1057,7 @@ def build_all():
     pivot.rotation_euler = (0, 0, 0)
     build_shell(M, root); build_band(M, root); build_shell_trims(M, root); build_spine(M, root)
     build_vents(M, root); build_earcups(M, root); build_pipes(M, root); build_hoses(M, root)
-    build_jaw(M, root); build_gauge(M, root)
+    build_jaw(M, root); build_gauge(M, root); build_side_walls(M, root); build_seams(M, root)
     pins = build_gears(M, root, pivot)
     build_visor(M, pivot)
     open_rad = rad(OPEN_DEG)
@@ -850,8 +1091,12 @@ def check_clearance():
         for vn, vs, ts in vis:
             bv = BVHTree.FromPolygons([R @ v for v in vs], ts)
             for fn, fb in fixed:
-                k = len(bv.overlap(fb))
+                ov = bv.overlap(fb); k = len(ov)
                 if k: res.setdefault((vn, fn), []).append((a, k))
+                if k and arg('--where') and len(res[(vn, fn)]) == 1:
+                    cs = [sum((R @ vs[i] for i in ts[t0]), V()) / 3 for t0, _ in ov]
+                    lo = V([min(c[i] for c in cs) for i in range(3)]); hi = V([max(c[i] for c in cs) for i in range(3)])
+                    common.info('  %s / %s a %d°: x %.3f..%.3f  y %.3f..%.3f  z %.3f..%.3f' % (vn, fn, a, lo.x, hi.x, lo.y, hi.y, lo.z, hi.z))
     if not res: common.ok('visera: ningún choque entre 0 y %d grados' % OPEN_DEG)
     for (vn, fn), l in sorted(res.items()):
         common.aviso('choque %s / %s: %s' % (vn, fn, ', '.join('%d°(%d)' % x for x in l)))
@@ -864,6 +1109,9 @@ VIEWS = {   # dirección hacia la cámara, «arriba» de la imagen, centro y esc
     'top': ((0, 0, 1), (0, 1, 0), (0, -0.021, 0), 0.425),
     'persp': ((0.9, -1.25, 0.55), (0, 0, 1), (0, -0.02, -0.04), 0.0),
     'persp_back': ((-0.8, 1.1, 0.6), (0, 0, 1), (0, 0.0, -0.04), 0.0),
+    'gauge': ((0.92, -0.10, 0.38), (0, 0, 1), (0.118, 0.002, 0.066), -0.32),
+    'q_left': ((1.0, -0.62, 0.12), (0, 0, 1), (0, -0.02, -0.05), 0.0),
+    'q_right': ((-1.0, -0.62, 0.12), (0, 0, 1), (0, -0.02, -0.05), 0.0),
 }
 
 def setup_render(samples):
@@ -908,7 +1156,7 @@ def render_view(view, path, res=500):
     if osc > 0:
         cd.type = 'ORTHO'; cd.ortho_scale = osc; dist = 2.0
     else:
-        cd.type = 'PERSP'; cd.lens = 85; dist = 1.6
+        cd.type = 'PERSP'; cd.lens = 85; dist = -osc if osc < 0 else 1.6
     cam.location = ce + dvec * dist
     z = dvec; y = (up - z * up.dot(z)).normalized(); x = y.cross(z)
     cam.rotation_euler = Matrix((x, y, z)).transposed().to_euler()
@@ -953,6 +1201,10 @@ def do_renders(root, which, samples):
     set_open(root, 0.0)
     p3 = render_view('persp_back', os.path.join(OUT, 'r_persp_back.png'), 700)
     sheet([p1, p2, p3], os.path.join(OUT, 'persp.png'), 700, 3)
+    q1 = render_view('q_left', os.path.join(OUT, 'r_q_left.png'), 700)
+    q2 = render_view('q_right', os.path.join(OUT, 'r_q_right.png'), 700)
+    sheet([q1, q2], os.path.join(OUT, 'quarter.png'), 700, 2)
+    render_view('gauge', os.path.join(OUT, 'r_gauge.png'), 500)
 
 # ----------------------------------------------------------------------------------------------- guardar
 def add_references():
