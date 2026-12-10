@@ -67,7 +67,7 @@ def toward(target, off=0.0): return ray_dome(C, V(target) - C, off)
 # Borde inferior de la calota (en grados): abertura de la cara delante, por debajo de las orejeras a los lados, nuca detrás
 PH_OPEN, PH_BL, TH_OPEN, TH_SIDE, TH_BACK = 50.0, 14.0, 76.0, 140.0, 128.0
 def th_max(phi_deg):
-    a = abs(phi_deg)
+    a = abs((phi_deg + 180.0) % 360.0 - 180.0)
     bottom = TH_SIDE + (TH_BACK - TH_SIDE) * sstep(105, 180, a)
     top = TH_OPEN + 9.0 * min(1.0, a / PH_OPEN) ** 2
     return top + (bottom - top) * sstep(PH_OPEN, PH_OPEN + PH_BL, a)
@@ -227,6 +227,17 @@ def mathn(nt, op, a, b=None, clamp=False):
         else: nt.links.new(x, n.inputs[i])
     return n.outputs[0]
 
+TEX = os.path.join(common.PROYECTOS, 'textures', 'ambientcg')   # texturas CC0 de ambientCG (fuera del repo)
+
+def timg(nt, vec, tid, kind, uv=False):
+    f = os.path.join(TEX, tid, '%s_2K-JPG_%s.jpg' % (tid, kind))
+    if not os.path.exists(f): return None
+    im = bpy.data.images.load(f, check_existing=True)
+    if kind != 'Color': im.colorspace_settings.name = 'Non-Color'
+    n = nt.nodes.new('ShaderNodeTexImage'); n.image = im
+    if not uv: n.projection = 'BOX'; n.projection_blend = 0.3
+    nt.links.new(vec, n.inputs['Vector']); return n.outputs['Color']
+
 def mat_pbr(name, c1, c2=None, metal=0.0, r1=0.5, r2=None, scale=25.0, ramp=(0.35, 0.65), bump=0.0, bscale=150.0,
             emis=None, estr=0.0, detail=6.0, spec=None):
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -263,7 +274,18 @@ def mat_quilt(name, base=(0.11, 0.065, 0.045), seam=(0.035, 0.022, 0.016), cell=
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; N, L = nt.nodes, nt.links; P = N.get('Principled BSDF')
     P.inputs['Roughness'].default_value = 0.6; m.diffuse_color = (*base, 1)
-    tc = N.new('ShaderNodeTexCoord'); sep = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['UV'], sep.inputs[0])
+    tc = N.new('ShaderNodeTexCoord')
+    if os.path.isdir(os.path.join(TEX, 'Leather034C')):
+        mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (7.8, 7.8, 7.8)
+        L.new(tc.outputs['Object'], mp.inputs['Vector']); v = mp.outputs['Vector']
+        tm = N.new('ShaderNodeMix'); tm.data_type = 'RGBA'; tm.blend_type = 'MULTIPLY'; sock(tm.inputs, 'Factor_Float').default_value = 1.0
+        L.new(timg(nt, v, 'Leather034C', 'Color'), sock(tm.inputs, 'A_Color')); sock(tm.inputs, 'B_Color').default_value = (1.4, 1.1, 0.95, 1)
+        L.new(sock(tm.outputs, 'Result_Color'), P.inputs['Base Color'])
+        L.new(timg(nt, v, 'Leather034C', 'Roughness'), P.inputs['Roughness'])
+        bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.0; bp.inputs['Distance'].default_value = 0.004
+        L.new(timg(nt, v, 'Leather034C', 'Displacement'), bp.inputs['Height']); L.new(bp.outputs['Normal'], P.inputs['Normal'])
+        return m
+    sep = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['UV'], sep.inputs[0])
     k = pi / cell
     a = mathn(nt, 'ABSOLUTE', mathn(nt, 'SINE', mathn(nt, 'MULTIPLY', mathn(nt, 'ADD', sep.outputs[0], sep.outputs[1]), k)))
     b = mathn(nt, 'ABSOLUTE', mathn(nt, 'SINE', mathn(nt, 'MULTIPLY', mathn(nt, 'SUBTRACT', sep.outputs[0], sep.outputs[1]), k)))
@@ -278,7 +300,8 @@ def mat_quilt(name, base=(0.11, 0.065, 0.045), seam=(0.035, 0.022, 0.016), cell=
 
 def mat_worn(name, base, wear=None, grime=(0.02, 0.012, 0.008), metal=0.0, rough=(0.5, 0.4, 0.75), mscale=18.0,
              stretch=(1, 1, 1), wear_ramp=(0.45, 0.8), ao=0.012, grime_k=1.0, bump=0.0, bscale=220.0, grain=0.0,
-             gscale=900.0, spec=None, rust=None, rust_ramp=(0.6, 0.7), rust_scale=9.0, rust_metal=0.0, emis=None, estr=0.0):
+             gscale=900.0, spec=None, rust=None, rust_ramp=(0.6, 0.7), rust_scale=9.0, rust_metal=0.0, emis=None, estr=0.0,
+             tex=None, tscale=6.0, tint=(1.0, 1.0, 1.0), tbump=0.6, twear=0.3, trough=0.7):
     """Material gastado: manchas de desgaste (ruido), suciedad en los recovecos (oclusión ambiental), óxido o pátina
     opcional y relieve fino (ruido + grano de Voronoi). Funciona en Cycles y en EEVEE."""
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -312,6 +335,17 @@ def mat_worn(name, base, wear=None, grime=(0.02, 0.012, 0.008), metal=0.0, rough
     wm = remap(nz.outputs['Fac'], *wear_ramp)
     col = mix_col(wm, base, wear) if wear is not None else base
     rgh = mix_f(wm, rough[0], rough[1]); met = metal
+    tv = None
+    if tex is not None and os.path.isdir(os.path.join(TEX, tex)):      # textura de ambientCG (proyección en caja)
+        mt = N.new('ShaderNodeMapping'); mt.inputs['Scale'].default_value = (tscale, tscale, tscale)
+        L.new(tc.outputs['Object'], mt.inputs['Vector']); tv = mt.outputs['Vector']
+        tm = N.new('ShaderNodeMix'); tm.data_type = 'RGBA'; tm.blend_type = 'MULTIPLY'; sock(tm.inputs, 'Factor_Float').default_value = 1.0
+        L.new(timg(nt, tv, tex, 'Color'), sock(tm.inputs, 'A_Color')); sock(tm.inputs, 'B_Color').default_value = (*tint, 1)
+        tcol = sock(tm.outputs, 'Result_Color')
+        col = mix_col(mathn(nt, 'MULTIPLY', wm, twear), tcol, wear) if wear is not None else tcol
+        tr = timg(nt, tv, tex, 'Roughness')
+        if tr is not None: rgh = mathn(nt, 'ADD', mathn(nt, 'MULTIPLY', rgh, 1.0 - trough), mathn(nt, 'MULTIPLY', tr, trough))
+        grain = 0.0; bump *= 0.3
     if rust is not None:
         nr = N.new('ShaderNodeTexNoise'); nr.inputs['Scale'].default_value = rust_scale; nr.inputs['Detail'].default_value = 10.0
         nr.inputs['Roughness'].default_value = 0.7; L.new(tc.outputs['Object'], nr.inputs['Vector'])
@@ -327,11 +361,15 @@ def mat_worn(name, base, wear=None, grime=(0.02, 0.012, 0.008), metal=0.0, rough
     L.new(rgh, P.inputs['Roughness'])
     if isinstance(met, (int, float)): P.inputs['Metallic'].default_value = met
     else: L.new(met, P.inputs['Metallic'])
-    if bump > 0 or grain > 0:
-        h = None
+    h = None
+    if tv is not None and tbump > 0:
+        td = timg(nt, tv, tex, 'Displacement')
+        if td is not None: h = mathn(nt, 'MULTIPLY', td, tbump)
+    if bump > 0 or grain > 0 or h is not None:
         if bump > 0:
             nb = N.new('ShaderNodeTexNoise'); nb.inputs['Scale'].default_value = bscale; nb.inputs['Detail'].default_value = 6.0
-            L.new(tc.outputs['Object'], nb.inputs['Vector']); h = mathn(nt, 'MULTIPLY', nb.outputs['Fac'], bump)
+            L.new(tc.outputs['Object'], nb.inputs['Vector']); hb = mathn(nt, 'MULTIPLY', nb.outputs['Fac'], bump)
+            h = hb if h is None else mathn(nt, 'ADD', h, hb)
         if grain > 0:
             vo = N.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = gscale
             L.new(tc.outputs['Object'], vo.inputs['Vector'])
@@ -394,21 +432,28 @@ def make_materials():
     M = {}
     M['leather'] = mat_worn('Leather', (0.072, 0.019, 0.0085), (0.19, 0.062, 0.028), (0.016, 0.006, 0.003), 0.0, (0.6, 0.45, 0.78),
                             mscale=9, stretch=(1, 1, 2.6), wear_ramp=(0.52, 0.92), ao=0.02, grime_k=1.1, bump=0.22, bscale=110,
-                            grain=0.45, gscale=750, spec=0.35)
+                            grain=0.45, gscale=750, spec=0.35,
+                            tex='Leather033A', tscale=4.5, tint=(1.25, 0.80, 0.62), tbump=0.9, twear=0.2)
     M['pad'] = mat_worn('Leather_Pad', (0.10, 0.03, 0.013), (0.25, 0.085, 0.037), (0.02, 0.007, 0.004), 0.0, (0.56, 0.42, 0.78),
-                        mscale=16, wear_ramp=(0.5, 0.9), ao=0.012, grime_k=1.3, bump=0.2, bscale=140, grain=0.45, gscale=750, spec=0.35)
+                        mscale=16, wear_ramp=(0.5, 0.9), ao=0.012, grime_k=1.3, bump=0.2, bscale=140, grain=0.45, gscale=750, spec=0.35,
+                        tex='Leather037', tscale=5.0, tint=(0.62, 0.50, 0.42), tbump=0.8, twear=0.2)
     M['dark'] = mat_worn('Leather_Dark', (0.038, 0.02, 0.013), (0.085, 0.048, 0.03), (0.01, 0.006, 0.004), 0.0, (0.62, 0.5, 0.8),
-                         mscale=22, ao=0.012, bump=0.18, bscale=150, grain=0.4, gscale=750, spec=0.35)
+                         mscale=22, ao=0.012, bump=0.18, bscale=150, grain=0.4, gscale=750, spec=0.35,
+                         tex='Leather030', tscale=6.0, tint=(0.50, 0.42, 0.38), tbump=0.8, twear=0.15)
     M['quilt'] = mat_quilt('Leather_Quilted')
     M['brass'] = mat_worn('Brass', (0.34, 0.215, 0.07), (0.64, 0.45, 0.17), (0.035, 0.022, 0.009), 1.0, (0.42, 0.24, 0.74),
                           mscale=32, wear_ramp=(0.6, 0.9), ao=0.010, grime_k=1.7, bump=0.07, bscale=420,
-                          rust=(0.06, 0.045, 0.024), rust_ramp=(0.5, 0.66), rust_scale=13, rust_metal=0.3)
+                          rust=(0.06, 0.045, 0.024), rust_ramp=(0.5, 0.66), rust_scale=13, rust_metal=0.3,
+                          tex='Metal048C', tscale=6.0, tint=(0.60, 0.48, 0.32), tbump=0.4, twear=0.3)
     M['steel'] = mat_worn('Steel_Worn', (0.105, 0.096, 0.086), (0.23, 0.215, 0.195), (0.028, 0.022, 0.018), 0.9, (0.48, 0.34, 0.78),
                           mscale=24, wear_ramp=(0.62, 0.92), ao=0.01, grime_k=1.2, bump=0.08, bscale=320,
-                          rust=(0.13, 0.055, 0.022), rust_ramp=(0.54, 0.68), rust_scale=8)
+                          rust=(0.13, 0.055, 0.022), rust_ramp=(0.54, 0.68), rust_scale=8,
+                          tex='Metal021', tscale=5.0, tint=(0.66, 0.62, 0.58), tbump=0.4, twear=0.25)
     M['copper'] = mat_worn('Copper', (0.46, 0.17, 0.08), (0.70, 0.31, 0.16), (0.05, 0.025, 0.012), 1.0, (0.36, 0.24, 0.66),
-                           mscale=40, wear_ramp=(0.6, 0.9), ao=0.008, rust=(0.09, 0.16, 0.12), rust_ramp=(0.66, 0.74), rust_scale=11)
-    M['iron'] = mat_worn('Iron_Dark', (0.05, 0.045, 0.04), (0.11, 0.095, 0.08), (0.01, 0.008, 0.006), 0.8, (0.45, 0.4, 0.7), mscale=60)
+                           mscale=40, wear_ramp=(0.6, 0.9), ao=0.008, rust=(0.09, 0.16, 0.12), rust_ramp=(0.66, 0.74), rust_scale=11,
+                           tex='Metal047B', tscale=8.0, tint=(1.0, 0.92, 0.88), tbump=0.3, twear=0.2)
+    M['iron'] = mat_worn('Iron_Dark', (0.05, 0.045, 0.04), (0.11, 0.095, 0.08), (0.01, 0.008, 0.006), 0.8, (0.45, 0.4, 0.7), mscale=60,
+                         tex='Metal038', tscale=7.0, tint=(0.8, 0.8, 0.8), tbump=0.3, twear=0.15)
     M['rubber'] = mat_worn('Hose', (0.032, 0.03, 0.027), (0.075, 0.068, 0.058), (0.008, 0.007, 0.006), 0.5, (0.42, 0.34, 0.6),
                            mscale=50, ao=0.006)
     M['black'] = mat_pbr('Black', (0.008, 0.007, 0.006), None, 0.0, 0.6)
@@ -629,7 +674,7 @@ def build_vents(M, root):
         p, n = toward((sgn * 0.086, 0.094, 0.060))
         L = V((0, 1, -0.15)); L = (L - n * L.dot(n)).normalized()
         Mb = basis(p + n * 0.005, n, L)
-        st.box(Mb, 0.088, 0.054, 0.026)
+        st.box(Mb @ Matrix.Translation((0, 0, 0.0015)), 0.088, 0.054, 0.023)
         for (x, y, sx, sy) in ((0, 0.0255, 0.094, 0.0065), (0, -0.0255, 0.094, 0.0065), (0.0445, 0, 0.0065, 0.058), (-0.0445, 0, 0.0065, 0.058)):
             br.box(Mb @ Matrix.Translation((x, y, 0.0125)), sx, sy, 0.0045)
         for x in (-0.027, -0.009, 0.009, 0.027):
@@ -661,11 +706,11 @@ def build_vents(M, root):
 def build_earcups(M, root):
     br, dk, gl, cp = Parts(), Parts(), Parts(), Parts()
     for sgn in (1, -1):
-        E = V((sgn * 0.130, 0.038, -0.088))
+        E = V((sgn * 0.1335, 0.038, -0.088))
         br.box(Matrix.Translation(E), 0.044, 0.052, 0.066)
         for dz in (0.031, -0.031):
-            br.box(Matrix.Translation(E + V((0, 0, dz))), 0.048, 0.056, 0.008)
-        br.box(Matrix.Translation(V((sgn * 0.104, 0.038, -0.088))), 0.016, 0.03, 0.04)         # soporte a la calota
+            br.box(Matrix.Translation(E + V((sgn * 0.002, 0, dz))), 0.044, 0.056, 0.008)
+        br.box(Matrix.Translation(V((sgn * 0.112, 0.038, -0.088))), 0.012, 0.03, 0.04)         # soporte a la calota
         # cara exterior: placa oscura y dos ranuras ámbar
         dk.box(Matrix.Translation(E + V((sgn * 0.0215, 0, 0))), 0.004, 0.036, 0.048)
         for dy in (-0.0085, 0.0085):
@@ -712,7 +757,7 @@ def build_hoses(M, root):
         hp.add(*sweep_geom(pts, transport_ups(pts, V((0, 0, 1))), prof_circle(0.0078, 12), scales=sc))
     hp.obj('Hoses', M['rubber'], root, smooth=True)
 
-JAW_T = (0.116, -0.028, -0.056)       # protección de la mejilla: extremo de arriba (bajo el engranaje)
+JAW_T = (0.121, -0.028, -0.056)       # protección de la mejilla: extremo de arriba (bajo el engranaje)
 JAW_B = (0.048, -0.098, -0.200)       # extremo de abajo (barbilla)
 
 def jaw_guard(sgn):
@@ -722,7 +767,7 @@ def jaw_guard(sgn):
     a = (Pb - Pt); Lg = a.length; a.normalize()
     n0 = V((sgn * 0.68, -0.70, 0.05)).normalized()
     Mc = basis(Pt, n0, a)
-    outline = [(-0.012, -0.012), (0.006, -0.017), (Lg * 0.55, -0.020), (Lg - 0.012, -0.034), (Lg + 0.012, -0.041),
+    outline = [(-0.012, -0.008), (0.012, -0.012), (Lg * 0.55, -0.020), (Lg - 0.012, -0.034), (Lg + 0.012, -0.041),
                (Lg + 0.030, -0.032), (Lg + 0.036, -0.010), (Lg + 0.022, 0.016), (Lg * 0.62, 0.025), (0.030, 0.025),
                (-0.006, 0.014)]
     ins = [(0.022, -0.015), (Lg * 0.55, -0.017), (Lg - 0.006, -0.022), (Lg + 0.012, -0.010), (Lg - 0.004, 0.010),
@@ -737,7 +782,7 @@ def build_jaw(M, root):
     br, st, dk, bl = Parts(), Parts(), Parts(), Parts()
     for sgn in (1, -1):
         Mc, Lg, n0, outline, ins, _ = jaw_guard(sgn)
-        br.prism(Mc, outline, -0.013, 0.0)
+        br.prism(Mc, outline, -0.007, 0.0)
         st.prism(Mc, ins, -0.002, 0.0028)
         dk.cyl(Mc @ Matrix.Translation((0.010, 0.0, 0.0018)), 0.0058, 0.0058, 0.0044, 16)
         bl.cyl(Mc @ Matrix.Translation((0.010, 0.0, 0.0021)), 0.0032, 0.0032, 0.0044, 12)
@@ -799,18 +844,6 @@ def build_jaw(M, root):
     co = cup.obj('Jaw_Liner', M['dark'], root, smooth=True, recalc=False)
     finish_mesh(co.data, outward=V((0, 0.05, -0.19)))
     so = co.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.006
-    # forro interior: almohadillas de las mejillas y barboquejo
-    pd = Parts()
-    for sgn in (1, -1):
-        pts = catmull([V((sgn * 0.086, -0.040, 0.004)), V((sgn * 0.088, -0.052, -0.06)), V((sgn * 0.082, -0.058, -0.118))], 10)
-        sc = [0.55 + 0.45 * sin(pi * k / (len(pts) - 1)) ** 0.5 for k in range(len(pts))]
-        pd.add(*sweep_geom(pts, [V((sgn, 0, 0))] * len(pts), prof_circle(0.0155, 12), scales=sc))
-    pts = catmull([V((-0.082, -0.06, -0.11)), V((-0.04, -0.078, -0.142)), V((0.035, -0.078, -0.144)), V((0.082, -0.06, -0.112))], 10)
-    pd.add(*sweep_geom(pts, transport_ups(pts, V((0, -0.3, 1))), prof_rect(0.0024, -0.007, 0.007)))
-    pd.obj('Liner_Pads', M['dark'], root, smooth=True)
-    bk = Parts()
-    bk.prism(basis(V((0.036, -0.0795, -0.1435)), V((0, -1, 0)), V((1, 0, 0))), [(-0.008, -0.009), (0.008, -0.009), (0.008, 0.009), (-0.008, 0.009)], 0.0, 0.003)
-    bk.obj('Liner_Buckle', M['brass'], root)
 
 def build_gears(M, root, pivot):
     """Engranaje de cada lado: carcasa fija, rueda principal y palanca (giran con la visera) y piñón (driver)."""
@@ -883,6 +916,15 @@ def build_visor(M, pivot):
             d = ce - p; verts.append(p + d.normalized() * min(0.0045, d.length * 0.4) - n * 0.0015)
         verts.append(ce - n * 0.0015); c = len(verts) - 1
         for i in range(len(q)): faces.append((b0 + i, b0 + (i + 1) % len(q), c))
+    gk = Parts()
+    for q in panes:
+        ce = sum(q, V()) / len(q); n = (ce - VC).normalized()
+        ring = [p + (ce - p).normalized() * min(0.0045, (ce - p).length * 0.4) - n * 0.0008 for p in q]
+        dense = []
+        for a, b in zip(ring, ring[1:] + ring[:1]): dense += [a.lerp(b, t / 8) for t in range(8)]
+        dense.append(dense[0])
+        gk.add(*sweep_geom(dense, [n] * len(dense), prof_rect(0.0026, -0.0012, 0.0012), caps=False))
+    gk.obj('Visor_Gaskets', M['rubber'], pivot, smooth=False)
     glass = mesh_obj('Visor_Glass', verts, faces, [M['glass']], pivot, False, outward=VC)
     so = glass.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0022; so.offset = 0.0
     # lengüeta del cierre (encaja en el receptor de la boca fija)
@@ -901,46 +943,154 @@ def build_visor(M, pivot):
     fo = fr.obj('Visor_Frame', M['brass'], pivot, bevel=0.0011, bevel_seg=2)
     return fo
 
-def build_side_walls(M, root):
-    """Rejilla fija a cada lado de la cara, entre el borde trasero de la visera, el engranaje y la pieza de la mejilla:
-    cierra el lateral con la visera bajada y queda dentro del radio que barre la visera al abrirse."""
-    for sgn in (1, -1):
-        RT, RB = vp('RT', sgn), vp('RB', sgn)
-        p, e = V((RT.y, RT.z)), V((RB.y - RT.y, RB.z - RT.z))
-        pr = V((e.y, -e.x)).normalized()
-        if pr.dot(p) < 0: pr = -pr
-        p = p - pr * 0.0080                       # 8 mm por dentro del borde trasero de la visera (su barra mide 4,6 de medio ancho)
-        a_top = math.degrees(math.atan2(RT.z, -RT.y)) - 7.0
-        A = [lerp(-56.0, a_top, i / 40) for i in range(41)]; NR = 10
-        fe = [V((0, q.y, q.z)) for q in jaw_guard(sgn)[5]]
-        fe_ang = sum(math.degrees(math.atan2(q.z, -q.y)) for q in fe) / len(fe)
-        def r_guard(a):
-            d = V((0, -cos(rad(a)), sin(rad(a)))); best = None
-            for q0, q1 in zip(fe[:-1], fe[1:]):
-                e2 = q1 - q0; det = -d.y * e2.z + e2.y * d.z
-                if abs(det) < 1e-12: continue
-                t_ = (-q0.y * e2.z + e2.y * q0.z) / det; u_ = (d.y * q0.z - d.z * q0.y) / det
-                if -0.02 <= u_ <= 1.02 and t_ > 0: best = t_ if best is None else min(best, t_)
-            return best
-        verts, uvs = [], []
-        for a in A:
-            d = V((-cos(rad(a)), sin(rad(a))))
-            det = -d.x * e.y + e.x * d.y
-            t = (-p.x * e.y + e.x * p.y) / det; s = (d.x * p.y - d.y * p.x) / det
-            r1 = min(t, 0.15); xl = lerp(RT.x, RB.x, min(1.0, max(0.0, s))) - sgn * 0.0028
-            rg = r_guard(a)
-            if rg is None: r0 = 0.029 if a > fe_ang else r1 - 0.002
-            else: r0 = min(max(0.029, rg - 0.004), r1 - 0.002)
-            f0 = (r0 - 0.029) / (r1 - 0.029)
-            for j in range(NR + 1):
-                f = lerp(f0, 1.0, j / NR); r = lerp(0.029, r1, f); x = lerp(sgn * 0.1235, xl, f)
-                verts.append(V((x, -r * cos(rad(a)), r * sin(rad(a)))))
-        nr = NR + 1
-        faces = [(i * nr + j, i * nr + j + 1, (i + 1) * nr + j + 1, (i + 1) * nr + j) for i in range(len(A) - 1) for j in range(NR)]
-        luv = [(verts[k].y * 1.0, verts[k].z * 1.0) for f in faces for k in f]
-        ob = mesh_obj('Side_Grille_' + ('L' if sgn > 0 else 'R'), verts, faces, [M['mesh']], root, True, luv, outward=V((0, -0.03, -0.03)))
-        so = ob.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0016; so.offset = -1.0
+def resample(pts, n):
+    """n puntos repartidos por igual a lo largo de la polilínea."""
+    d = [0.0]
+    for i in range(1, len(pts)): d.append(d[-1] + (pts[i] - pts[i - 1]).length)
+    out = []; j = 0
+    for k in range(n):
+        s = d[-1] * k / (n - 1)
+        while j < len(d) - 2 and d[j + 1] < s: j += 1
+        t = (s - d[j]) / max(1e-9, d[j + 1] - d[j]); out.append(pts[j].lerp(pts[j + 1], t))
+    return out
 
+def side_curves(sgn):
+    """Bordes de la rejilla lateral. A: 9 mm por dentro del borde trasero de la visera (RT→RB→BC1), donde va el marco
+    de latón que recibe la visera al cerrarse. B: la carcasa del engranaje y el borde delantero de la mejilla (4 mm por
+    debajo de la placa)."""
+    RT, RB, BC1, J1, IB2 = (vp(k, sgn) for k in ('RT', 'RB', 'BC1', 'J1', 'IB2'))
+    yz = lambda q: V((q.y, q.z))
+    def perp_away(a, b, inside):
+        e = yz(b) - yz(a); n = V((e.y, -e.x)).normalized()
+        return -n if n.dot(yz(inside) - yz(a)) > 0 else n
+    m = 0.009
+    n1, n2 = perp_away(RT, RB, J1), perp_away(RB, BC1, IB2)
+    s0 = RT.lerp(RB, 0.10)
+    a0 = yz(s0) + n1 * m
+    am = yz(RB) + (n1 + n2) * (1.5 * m / (1 + n1.dot(n2)))
+    a2 = yz(BC1) + n2 * m
+    xs = sgn * 0.0028
+    A = [V((s0.x - xs, a0.x, a0.y)), V((RB.x - xs, am.x, am.y)), V((BC1.x - xs, a2.x, a2.y))]
+    Mc, Lg, n0, outline, ins, front = jaw_guard(sgn)
+    raw = [(-0.012, -0.008), (0.012, -0.012), (Lg * 0.55, -0.020), (Lg - 0.012, -0.034), (Lg + 0.012, -0.041)]
+    gp = [Mc @ V((x, (y + 0.004) * sgn, -0.0015)) for x, y in raw]
+    ang = lambda q: math.degrees(math.atan2(q.z, -q.y))
+    aA, aG = ang(A[0]), ang(gp[0])
+    arc = [V((sgn * 0.1238, -0.0305 * cos(rad(a)), 0.0305 * sin(rad(a)))) for a in [lerp(aA, aG, k / 14) for k in range(15)]]
+    return A, arc + gp
+
+def build_side_walls(M, root):
+    """Rejilla fija a cada lado de la cara: llena el hueco entre el borde trasero de la visera, el engranaje y la mejilla,
+    con un marco de latón que sigue la visera (encaja con ella al cerrarse y queda fuera de su giro)."""
+    for sgn in (1, -1):
+        A, B = side_curves(sgn)
+        N, R = 72, 10
+        Ar, Br = resample(A, N), resample(B, N)
+        verts = [Ar[i].lerp(Br[i], j / R) for i in range(N) for j in range(R + 1)]
+        faces = [(i * (R + 1) + j, i * (R + 1) + j + 1, (i + 1) * (R + 1) + j + 1, (i + 1) * (R + 1) + j) for i in range(N - 1) for j in range(R)]
+        luv = [(verts[k].y, verts[k].z) for f in faces for k in f]
+        nm = 'L' if sgn > 0 else 'R'
+        ob = mesh_obj('Side_Grille_' + nm, verts, faces, [M['mesh']], root, True, luv, outward=V((0, -0.03, -0.03)))
+        so = ob.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0016; so.offset = -1.0
+        # marco de latón a lo largo del borde de la visera, con remaches, y pletina sobre la mejilla
+        fr = Parts()
+        pts = resample(A, 60); ups = transport_ups(pts, V((sgn, 0, 0)))
+        fr.add(*sweep_geom(pts, ups, prof_rect(0.0050, -0.0010, 0.0024, 0.0008)))
+        F = frames(pts, ups)
+        for (j, t_, p) in along(pts, 0.021, 0.008, 0.006): fr.rivet(p + F[j][1] * 0.0024, F[j][1], 0.0015)
+        fr.obj('Side_Grille_Frame_' + nm, M['brass'], root, smooth=True)
+
+T_IN = 0.0075                                   # grosor de la calota (cuero + forro) en la cara interior
+
+def _orient(vs, faces, inside_dir, probe=0):
+    """Gira las caras si la primera no mira hacia inside_dir."""
+    f = faces[probe]; a, b, c = vs[f[0]], vs[f[1]], vs[f[2]]
+    return faces if (b - a).cross(c - a).dot(inside_dir) > 0 else [t[::-1] for t in faces]
+
+def build_liner(M, root):
+    """Forro interior: cubreorejas acolchados (ribete, pespunte y rejilla de latón para oír) y almohadillas de las mejillas."""
+    pads, pipe, br, bl, th = Parts(), Parts(), Parts(), Parts(), Parts()
+    def stitch(p, t, n, lng=0.0024):
+        th.box(basis(p + n * 0.0003, n, t), lng, 0.0007, 0.0007)
+    for sgn in (1, -1):
+        o, n = toward((sgn * 0.125, 0.022, -0.072))
+        ce = o - n * T_IN; inw = -n
+        Mb = basis(ce, inw, V((0, 0, 1)))
+        R, H, NR, NA = 0.033, 0.014, 12, 40
+        def cpt(r, a, lift=0.0):
+            q = Mb @ V((r * cos(a), r * sin(a), 0.0))
+            s, sn = ray_dome(C, q - C, -T_IN)
+            h = H * max(0.0, 1 - (r / R) ** 2.5) ** 0.7
+            return s - sn * (h + lift - 0.001), -sn
+        vs = [cpt(0, 0)[0]]
+        for i in range(1, NR + 1):
+            for k in range(NA): vs.append(cpt(R * i / NR, 2 * pi * k / NA)[0])
+        fs = [(0, 1 + (k + 1) % NA, 1 + k) for k in range(NA)]
+        for i in range(NR - 1):
+            for k in range(NA):
+                a0 = 1 + i * NA + k; a1 = 1 + i * NA + (k + 1) % NA
+                fs.append((a0, a1, a1 + NA, a0 + NA))
+        pads.add(vs, _orient(vs, fs, inw))
+        ring = [cpt(R * 0.985, 2 * pi * k / 64, 0.0012)[0] for k in range(65)]
+        pipe.add(*sweep_geom(ring, transport_ups(ring, inw), prof_circle(0.0024, 8), caps=False))
+        for k in range(48):
+            a = 2 * pi * (k + 0.5) / 48; p, nn = cpt(R * 0.84, a)
+            t = (cpt(R * 0.84, a + 0.02)[0] - p).normalized(); stitch(p, t, nn)
+        top, nn = cpt(0, 0)
+        br.cyl(basis(top - nn * 0.0004, nn), 0.0095, 0.0095, 0.0024, 24)
+        bl.cyl(basis(top + nn * 0.0006, nn), 0.0068, 0.0068, 0.0014, 24)
+        for k in range(7):                                   # rejilla para oír: siete agujeros
+            a = 2 * pi * k / 6
+            q = top + (Mb.col[0].xyz * cos(a) + Mb.col[1].xyz * sin(a)) * (0.0036 if k < 6 else 0.0)
+            br.cyl(basis(q + nn * 0.0012, nn), 0.0011, 0.0011, 0.0006, 8)
+        # almohadilla de la mejilla, delante del cubreorejas
+        NU, NV = 10, 12
+        ph0, ph1, t0, t1 = 64.0, 80.0, 98.0, 134.0
+        def pp(u, v, lift=0.0):
+            s, sn = dome_pt(rad(sgn * lerp(ph0, ph1, u)), rad(lerp(t0, t1, v)), -T_IN)
+            puff = 0.010 * (sin(pi * u) ** 0.5) * (sin(pi * v) ** 0.5)
+            return s - sn * (puff + lift - 0.001), -sn
+        vs = [pp(u / NU, v / NV)[0] for v in range(NV + 1) for u in range(NU + 1)]
+        fs = [(j * (NU + 1) + i, j * (NU + 1) + i + 1, (j + 1) * (NU + 1) + i + 1, (j + 1) * (NU + 1) + i) for j in range(NV) for i in range(NU)]
+        pads.add(vs, _orient(vs, fs, pp(0.5, 0.5)[1], NU // 2 + (NV // 2) * NU))
+        e = 0.12; loop = []
+        for s in range(41): loop.append((lerp(e, 1 - e, s / 40), e))
+        for s in range(1, 41): loop.append((1 - e, lerp(e, 1 - e, s / 40)))
+        for s in range(1, 41): loop.append((lerp(1 - e, e, s / 40), 1 - e))
+        for s in range(1, 40): loop.append((e, lerp(1 - e, e, s / 40)))
+        lp = [pp(*q) for q in loop]; pts = [q[0] for q in lp]
+        for (j, t_, p) in along(pts, 0.0042, 0.002, 0.002):
+            t = (pts[min(j + 1, len(pts) - 1)] - pts[j]).normalized(); stitch(p, t, lp[j][1])
+    po = pads.obj('Liner_EarPads', M['pad'], root, smooth=True, recalc=False)
+    s = po.modifiers.new('Subdivision', 'SUBSURF'); s.levels = 1; s.render_levels = 2
+    pipe.obj('Liner_Piping', M['dark'], root, smooth=True)
+    br.obj('Liner_Brass', M['brass'], root, smooth=True)
+    bl.obj('Liner_Holes', M['black'], root)
+    th.obj('Liner_Stitches', M['thread'], root)
+
+def check_interior():
+    """Avisa de las piezas que atraviesan la calota y asoman por dentro (más hondas que su grosor)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    skip = ('Shell', 'Liner', 'Jaw_Liner', 'Edge_Rolls', 'Pilot_Helmet', 'Visor_Pivot')
+    found = False
+    for ob in bpy.data.objects:
+        if ob.type != 'MESH' or ob.name.startswith(skip): continue
+        oe = ob.evaluated_get(dg); me = oe.to_mesh(); bad = []
+        for v in me.vertices:
+            p = oe.matrix_world @ v.co; q = p - C
+            a, b, c = _radii(q); dd = V((q.x / a, q.y / b, q.z / c))
+            if dd.length < 1e-9: continue
+            dn = dd.normalized()
+            th_ = math.degrees(math.acos(max(-1.0, min(1.0, dn.z)))); ph_ = math.degrees(math.atan2(dn.x, -dn.y))
+            if th_ > th_max(ph_) - 1.0: continue
+            depth = q.length * (1.0 / dd.length - 1.0)
+            if depth > 0.0066: bad.append(p)          # la calota mide 7 mm
+        oe.to_mesh_clear()
+        if bad:
+            found = True
+            lo = V([min(p[i] for p in bad) for i in range(3)]); hi = V([max(p[i] for p in bad) for i in range(3)])
+            common.aviso('asoma por dentro: %s (%d vért.) x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f' % (ob.name, len(bad), lo.x, hi.x, lo.y, hi.y, lo.z, hi.z))
+    if not found: common.ok('interior: nada atraviesa la calota')
 
 def build_gauge(M, root):
     """Manómetro (lado +X): caja de latón, esfera envejecida con escala de 270°, zona roja, aguja roja, cristal y racor."""
@@ -1057,7 +1207,7 @@ def build_all():
     pivot.rotation_euler = (0, 0, 0)
     build_shell(M, root); build_band(M, root); build_shell_trims(M, root); build_spine(M, root)
     build_vents(M, root); build_earcups(M, root); build_pipes(M, root); build_hoses(M, root)
-    build_jaw(M, root); build_gauge(M, root); build_side_walls(M, root); build_seams(M, root)
+    build_jaw(M, root); build_gauge(M, root); build_side_walls(M, root); build_seams(M, root); build_liner(M, root)
     pins = build_gears(M, root, pivot)
     build_visor(M, pivot)
     open_rad = rad(OPEN_DEG)
@@ -1110,6 +1260,10 @@ VIEWS = {   # dirección hacia la cámara, «arriba» de la imagen, centro y esc
     'persp': ((0.9, -1.25, 0.55), (0, 0, 1), (0, -0.02, -0.04), 0.0),
     'persp_back': ((-0.8, 1.1, 0.6), (0, 0, 1), (0, 0.0, -0.04), 0.0),
     'gauge': ((0.92, -0.10, 0.38), (0, 0, 1), (0.118, 0.002, 0.066), -0.32),
+    'inside': ((0, -0.30, -1.0), (0, 1, 0), (0, 0.0, -0.02), -0.26, 18),
+    'bottom': ((0, 0, -1), (0, 1, 0), (0, -0.02, -0.05), 0.44),
+    'cheek_l': ((1.0, -0.55, 0.10), (0, 0, 1), (0.095, -0.085, -0.095), -0.42),
+    'cheek_r': ((-1.0, -0.55, 0.10), (0, 0, 1), (-0.095, -0.085, -0.095), -0.42),
     'q_left': ((1.0, -0.62, 0.12), (0, 0, 1), (0, -0.02, -0.05), 0.0),
     'q_right': ((-1.0, -0.62, 0.12), (0, 0, 1), (0, -0.02, -0.05), 0.0),
 }
@@ -1150,17 +1304,17 @@ def setup_render(samples):
         lo.rotation_euler = (V((0, 0, -0.04)) - V(loc)).to_track_quat('-Z', 'Y').to_euler()
 
 def render_view(view, path, res=500):
-    sc = bpy.context.scene; dvec, up, ce, osc = VIEWS[view]
+    sc = bpy.context.scene; dvec, up, ce, osc = VIEWS[view][:4]; lens = VIEWS[view][4] if len(VIEWS[view]) > 4 else 85
     cam = common.camara('cam_check'); cd = cam.data
     dvec, up, ce = V(dvec).normalized(), V(up), V(ce)
     if osc > 0:
         cd.type = 'ORTHO'; cd.ortho_scale = osc; dist = 2.0
     else:
-        cd.type = 'PERSP'; cd.lens = 85; dist = -osc if osc < 0 else 1.6
+        cd.type = 'PERSP'; cd.lens = lens; dist = -osc if osc < 0 else 1.6
     cam.location = ce + dvec * dist
     z = dvec; y = (up - z * up.dot(z)).normalized(); x = y.cross(z)
     cam.rotation_euler = Matrix((x, y, z)).transposed().to_euler()
-    cd.clip_start, cd.clip_end = 0.01, 10
+    cd.clip_start, cd.clip_end = 0.002, 10
     sc.render.resolution_x = sc.render.resolution_y = res; sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -1205,6 +1359,8 @@ def do_renders(root, which, samples):
     q2 = render_view('q_right', os.path.join(OUT, 'r_q_right.png'), 700)
     sheet([q1, q2], os.path.join(OUT, 'quarter.png'), 700, 2)
     render_view('gauge', os.path.join(OUT, 'r_gauge.png'), 500)
+    ds = [render_view(v, os.path.join(OUT, 'r_%s.png' % v), 600) for v in ('cheek_l', 'cheek_r', 'inside', 'bottom')]
+    sheet(ds, os.path.join(OUT, 'details.png'), 600, 4)
 
 # ----------------------------------------------------------------------------------------------- guardar
 def add_references():
@@ -1260,7 +1416,7 @@ def save_blend(root):
 # -----------------------------------------------------------------------------------------------
 root, pivot = build_all()
 common.info('triángulos (sin modificadores): %d' % common.triangulos(bpy.data.objects))
-if arg('--check'): check_clearance()
+if arg('--check'): check_clearance(); check_interior()
 r = arg('--render')
 if r:
     which = ['closed', 'open'] if r is True else r.split(',')
