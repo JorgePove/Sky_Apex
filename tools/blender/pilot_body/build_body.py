@@ -63,6 +63,7 @@ def load_body():
 
 # ----------------------------------------------------------------------------------------------- datos del cuerpo
 FINGERS, TOES = set(range(64, 104)), set(range(25, 64))
+STITCH_EXTRA, GLOVE = [], {}            # costuras que añaden otras piezas; dedos del guante (para sus costuras)
 FS_HEAD = {2, 3, 4, 5, 7, 8, 17, 22}
 
 class BodyData:
@@ -149,10 +150,10 @@ def make_materials():
     W = K.mat_worn; M = {}
     M['coat'] = W('Coat_Leather', (0.085, 0.040, 0.020), (0.20, 0.11, 0.06), (0.02, 0.011, 0.006), 0.0, (0.58, 0.44, 0.8),
                   mscale=5, stretch=(1, 1, 2.2), wear_ramp=(0.5, 0.9), ao=0.03, grime_k=1.1, bump=0.15, bscale=60, spec=0.35,
-                  tex='Leather033A', tscale=2.6, tint=(1.40, 0.62, 0.30), tbump=0.9, twear=0.22, tbw=True)
+                  tex='Leather014', tscale=2.4, tint=(1.40, 0.62, 0.30), tbump=1.0, twear=0.22, tbw=True)
     M['bib'] = W('Bib_Leather', (0.14, 0.05, 0.025), (0.28, 0.12, 0.06), (0.03, 0.012, 0.006), 0.0, (0.55, 0.42, 0.78),
-                 mscale=7, ao=0.02, bump=0.12, bscale=80, spec=0.35, tex='Leather037', tscale=3.0, tint=(1.05, 0.62, 0.46),
-                 tbump=0.8, twear=0.2)
+                 mscale=7, ao=0.02, bump=0.12, bscale=80, spec=0.35, tex='Leather038', tscale=3.0, tint=(0.82, 0.33, 0.18),
+                 tbump=0.8, twear=0.2, tbw=True)
     M['dark'] = W('Leather_Dark', (0.045, 0.024, 0.014), (0.10, 0.058, 0.034), (0.012, 0.007, 0.004), 0.0, (0.6, 0.48, 0.8),
                   mscale=20, ao=0.015, bump=0.15, bscale=150, spec=0.35, tex='Leather030', tscale=5.0, tint=(0.55, 0.44, 0.38),
                   tbump=0.8, twear=0.15)
@@ -164,7 +165,7 @@ def make_materials():
     M['knit'] = W('Knit_Black', (0.012, 0.012, 0.012), (0.03, 0.03, 0.03), (0.004, 0.004, 0.004), 0.0, (0.85, 0.8, 0.95),
                   mscale=20, ao=0.01, tex='Fabric085', tscale=16.0, tint=(0.028, 0.027, 0.026), tbump=0.6, twear=0.1, tbw=True)
     M['fur'] = W('Fur_Sheepskin', (0.55, 0.50, 0.42), (0.68, 0.63, 0.54), (0.16, 0.13, 0.10), 0.0, (0.95, 0.9, 1.0),
-                 mscale=10, ao=0.03, grime_k=0.8, tex='Fabric084', tscale=5.0, tint=(1.25, 1.08, 0.82), tbump=1.0, twear=0.1, tbw=True)
+                 mscale=10, ao=0.01, grime_k=0.5, tex='Fabric084', tscale=5.0, tint=(1.75, 1.45, 1.02), tbump=1.0, twear=0.1, tbw=True)
     M['brass'] = W('Brass', (0.34, 0.215, 0.07), (0.64, 0.45, 0.17), (0.035, 0.022, 0.009), 1.0, (0.42, 0.24, 0.74),
                    mscale=18, wear_ramp=(0.6, 0.9), ao=0.02, grime_k=1.7, bump=0.07, bscale=300,
                    rust=(0.06, 0.045, 0.024), rust_ramp=(0.5, 0.66), rust_scale=8, rust_metal=0.3,
@@ -174,9 +175,14 @@ def make_materials():
                    rust_scale=8, tex='Metal021', tscale=5.0, tint=(0.66, 0.62, 0.58), tbump=0.4, twear=0.25)
     M['iron'] = W('Iron_Dark', (0.05, 0.045, 0.04), (0.11, 0.095, 0.08), (0.01, 0.008, 0.006), 0.8, (0.45, 0.4, 0.7), mscale=60,
                   tex='Metal038', tscale=7.0, tint=(0.8, 0.8, 0.8), tbump=0.3, twear=0.15)
-    M['sole'] = W('Rubber_Sole', (0.03, 0.025, 0.02), (0.06, 0.05, 0.04), (0.008, 0.007, 0.006), 0.0, (0.75, 0.6, 0.9), mscale=30, ao=0.01)
+    M['sole'] = W('Rubber_Sole', (0.03, 0.025, 0.02), (0.06, 0.05, 0.04), (0.008, 0.007, 0.006), 0.0, (0.75, 0.6, 0.9), mscale=30, ao=0.01,
+                  tex='Rubber004', tscale=9.0, tint=(0.55, 0.50, 0.45), tbump=0.6, twear=0.2)
+    M['glove'] = W('Glove_Leather', (0.040, 0.022, 0.013), (0.095, 0.055, 0.032), (0.010, 0.006, 0.004), 0.0, (0.5, 0.36, 0.75),
+                   mscale=26, ao=0.008, bump=0.1, bscale=200, spec=0.35, tex='Leather021', tscale=9.0, tint=(2.10, 1.25, 0.78),
+                   tbump=0.7, twear=0.18, tbw=True)
     M['black'] = K.mat_pbr('Black', (0.008, 0.007, 0.006), None, 0.0, 0.6)
-    M['rubber'] = K.mat_pbr('Hose_Rubber', (0.022, 0.018, 0.015), (0.045, 0.036, 0.028), 0.0, 0.45, 0.6, scale=40.0)
+    M['rubber'] = W('Hose_Rubber', (0.022, 0.018, 0.015), (0.05, 0.042, 0.034), (0.006, 0.005, 0.004), 0.0, (0.45, 0.38, 0.7),
+                    mscale=40, ao=0.004, tex='Rubber004', tscale=28.0, tint=(0.40, 0.37, 0.34), tbump=0.5, twear=0.15)
     M['thread'] = K.mat_pbr('Thread', (0.30, 0.22, 0.13), None, 0.0, 0.7)
     M['face'] = W('Gauge_Face', (0.74, 0.68, 0.52), (0.55, 0.46, 0.30), (0.2, 0.15, 0.09), 0.0, (0.4, 0.45, 0.6), mscale=140, ao=0.004)
     M['red'] = K.mat_pbr('Needle_Red', (0.70, 0.015, 0.008), None, 0.0, 0.3)
@@ -230,7 +236,7 @@ def build_trousers(B, M):
 def build_gloves(B, M):
     c = B.cen
     sel = B.sets({9, 10} | FINGERS) | (B.sets({11, 12}) & (c[:, 2] < 1.0))
-    return garment(B, 'Gloves', sel, lambda p: 0.0032, [M['dark']], iters=2, tmin_k=0.85, rounds=1, subsurf=0)
+    return garment(B, 'Gloves', sel, lambda p: 0.0032, [M['glove']], iters=2, tmin_k=0.85, rounds=1, subsurf=0)
 
 BOOT_TOP = lambda y: 0.455 + 0.30 * y        # borde de la caña: más alto por detrás
 
@@ -266,16 +272,37 @@ def build_boots(B, M):
     bm.to_mesh(me); bm.free(); me.update()
     so = ob.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.005; so.offset = -1.0; so.use_rim_only = True
     # suela y tacón: contorno de la planta (envolvente convexa) + 5 mm
-    co, _ = mesh_arrays(ob); sole = Parts()
+    co, _ = mesh_arrays(ob); sole, welts = Parts(), Parts()
     for sgn in (1, -1):
         pts = co[(co[:, 2] < SOLE + 0.03) & (np.sign(co[:, 0]) == sgn)][:, :2]
         hull = _hull2d(pts); cen = hull.mean(0)
         out = [tuple(q + (q - cen) / max(1e-6, np.linalg.norm(q - cen)) * 0.005) for q in hull]
-        sole.prism(Matrix(), out, 0.0, SOLE + 0.011)
-        heel = [q for q in out if q[1] > cen[1] + 0.03]
-        if len(heel) >= 3: sole.prism(Matrix(), _hull2d(np.array(heel)).tolist(), -0.0, 0.0)
-    sole.obj('Boot_Soles', M['sole'], smooth=False, bevel=0.002)
+        ys = [q[1] for q in out]; y0_, y1_ = min(ys), max(ys); Lf = y1_ - y0_      # puntera = y mínima (mira a -Y)
+        sole.prism(Matrix(), clip_y(out, None, y0_ + 0.60 * Lf), 0.0, SOLE + 0.011)          # planta
+        sole.prism(Matrix(), clip_y(out, y1_ - 0.28 * Lf, None), 0.0, SOLE + 0.011)          # tacón
+        sole.prism(Matrix(), clip_y(out, y0_ + 0.60 * Lf - 0.001, y1_ - 0.28 * Lf + 0.001), 0.011, SOLE + 0.011)   # cintura (puente)
+        wp = [V((q[0], q[1], SOLE + 0.011)) - V((q[0] - cen[0], q[1] - cen[1], 0)).normalized() * 0.0012 for q in out]
+        wp = resample(wp + [wp[0]], 90); wp[-1] = wp[0]                     # vira: tira de cuero sobre la suela, cosida
+        welts.add(*sweep_geom(wp, [V((0, 0, 1))] * len(wp), prof_rect(0.0075, 0.0, 0.0030, 0.0010), caps=False))
+        so_ = [p_ + V((0, 0, 0.0031)) + V((p_.x - cen[0], p_.y - cen[1], 0)).normalized() * 0.0016 for p_ in wp]
+        STITCH_EXTRA.append((so_, [V((0, 0, 1))] * len(so_), (0.0,)))
+    sole.obj('Boot_Soles', M['sole'], smooth=False, bevel=0.0025, bevel_seg=2)
+    welts.obj('Boot_Welts', M['boot'], smooth=True)
     return ob
+
+def clip_y(poly, lo, hi):
+    """Recorta un polígono 2D a la banda lo <= y <= hi (None = sin límite)."""
+    P = [tuple(q) for q in poly]
+    for bound, keep in ((lo, lambda q, b: q[1] >= b), (hi, lambda q, b: q[1] <= b)):
+        if bound is None or not P: continue
+        out = []
+        for i in range(len(P)):
+            a, b_ = P[i - 1], P[i]; ia, ib = keep(a, bound), keep(b_, bound)
+            if ia != ib:
+                t = (bound - a[1]) / (b_[1] - a[1]); out.append((a[0] + t * (b_[0] - a[0]), bound))
+            if ib: out.append(b_)
+        P = out
+    return P
 
 def _hull2d(P):
     P = sorted(map(tuple, np.round(P, 6)))
@@ -467,7 +494,7 @@ def build_armour(B, M, L, coat, trousers, boots, gloves):
     smooth_p, facet_p, gplates = {1: Parts(), -1: Parts()}, {1: Parts(), -1: Parts()}, {1: Parts(), -1: Parts()}
     gauge = {k: Parts() for k in ('brass', 'face', 'glass', 'needle', 'iron')}
     def rivet(p, n, r=0.003):
-        rivets.sphere(basis(p, n) @ Matrix.Diagonal((1, 1, 0.6, 1)), r, 6, 3)
+        rivets.sphere(basis(p, n) @ Matrix.Diagonal((1, 1, 0.6, 1)), r, 12, 6)
     def border(uv):
         return uv[0] + [r[-1] for r in uv[1:]] + uv[-1][::-1][1:] + [r[0] for r in uv[::-1][1:-1]]
     def trim_line(pts, n_out, w=0.008, h=0.004):
@@ -476,9 +503,15 @@ def build_armour(B, M, L, coat, trousers, boots, gloves):
         for (j, t_, p) in along(pts, step, start, start):
             rivets.sphere(basis(p + n_out[j] * 0.002, n_out[j]) @ Matrix.Diagonal((1, 1, 0.6, 1)), r, 5, 3)
     def buckle(Mb, w, h, t=0.0026):
-        bx, by = w / 2, h / 2; e = min(w, h) * 0.2                              # marco rectangular con su barra
-        for (x, y, sx, sy) in ((0, by - e / 2, w, e), (0, -by + e / 2, w, e), (bx - e / 2, 0, e, h), (-bx + e / 2, 0, e, h), (0, 0, w, e * 0.6)):
-            buckles.box(Mb @ Matrix.Translation((x, y, t / 2)), sx, sy, t)
+        """Hebilla: marco de latón con las esquinas redondeadas (x = ancho de la correa), barra central y pasador."""
+        bx, by = w / 2, h / 2; e = min(w, h) * 0.17; rc = min(bx, by) * 0.38; fr = []
+        for (cx, cy, a0) in ((bx - rc, by - rc, 0), (-bx + rc, by - rc, 90), (-bx + rc, -by + rc, 180), (bx - rc, -by + rc, 270)):
+            for k in range(4):
+                a_ = rad(a0 + 30 * k); fr.append(Mb @ V((cx + (rc - e / 2) * cos(a_), cy + (rc - e / 2) * sin(a_), t / 2)))
+        fr.append(fr[0]); nz = (Mb.to_3x3() @ V((0, 0, 1))).normalized()
+        buckles.add(*sweep_geom(fr, [nz] * len(fr), prof_rect(e, -t / 2, t / 2, e * 0.3), caps=False))
+        buckles.box(Mb @ Matrix.Translation((0, 0, t * 0.45)), w - e, e * 0.75, t * 0.8)
+        buckles.box(Mb @ Matrix.Translation((0, by / 2 - e / 4, t * 0.95)), e * 0.5, by - e / 2, e * 0.45)
     def strap_ring(bvh, c, a, w, clear=0.003, th=0.004, n=22, buckle_dir=None, front=None, gap=0.0):
         o = (front - a * front.dot(a)).normalized() if front is not None else a.orthogonal().normalized(); f = a.cross(o)
         R = np.array([ray_r(bvh, c, o * cos(2 * pi * k / n) + f * sin(2 * pi * k / n), 0.06) for k in range(n)])
@@ -621,12 +654,12 @@ def build_armour(B, M, L, coat, trousers, boots, gloves):
             ctrl.append(surf(S + ua * s_, du, HR + 0.0080))
         endp = surf(S + ua * 0.138, du, 0.0085); ctrl += [endp]
         pts = resample(catmull(ctrl, 10), 2); Lh = sum((pts[i + 1] - pts[i]).length for i in range(len(pts) - 1))
-        pts = resample(catmull(ctrl, 10), max(40, int(Lh / 0.0026)))
+        pts = resample(catmull(ctrl, 12), max(40, int(Lh / 0.0013)))
         sl = [0.0]
         for i in range(1, len(pts)): sl.append(sl[-1] + (pts[i] - pts[i - 1]).length)
-        sc = [1.0 if s_ < 0.012 or s_ > Lh - 0.012 else 1 + 0.13 * (0.5 + 0.5 * cos(2 * pi * s_ / 0.0105)) ** 3 for s_ in sl]
+        sc = [1.0 if s_ < 0.012 or s_ > Lh - 0.012 else 1 + 0.12 * (0.5 + 0.5 * cos(2 * pi * s_ / 0.0078)) ** 3 for s_ in sl]
         ups = [((p - (S + ua * ua.dot(p - S))) if k > len(pts) // 2 else d0).normalized() for k, p in enumerate(pts)]
-        hoses.add(*sweep_geom(pts, ups, prof_circle(HR, 8), caps=True, scales=sc))
+        hoses.add(*sweep_geom(pts, ups, prof_circle(HR, 14), caps=True, scales=sc))
         for p, tg in ((pts[0], pts[1] - pts[0]), (pts[-1], pts[-2] - pts[-1])):          # racores de latón con tuerca
             tg = tg.normalized(); Mf = basis(p + tg * 0.006, tg)
             fit.cyl(Mf, HR + 0.0016, HR + 0.0016, 0.012, 12)
@@ -669,6 +702,7 @@ def build_armour(B, M, L, coat, trousers, boots, gloves):
             gplates[sgn].add(*grid(rows_))
         for chn in fingers + [thumb]:
             J = [kn[chn[0]]] + [joint(B, chn[q], chn[q + 1]) for q in range(len(chn) - 1)]
+            GLOVE.setdefault(sgn, {'n_h': n_h, 'chains': []})['chains'].append((J, chn is thumb))
             dref = n_h
             for q in range(min(2, len(J) - 1)):
                 if chn is thumb and q == 0: continue                         # metacarpo del pulgar: sin placa
@@ -706,7 +740,9 @@ def build_armour(B, M, L, coat, trousers, boots, gloves):
         sr = [cp(2, k, 0.0025) for k in range(NCc)] + [cp(2, 0, 0.0025)]
         straps.add(*sweep_geom([p for p, _ in sr], [d for _, d in sr], prof_rect(0.014, 0.0, 0.0032), caps=False))
         p, d = cp(2, 0, 0.0058); Mb = basis(p, d, au)
-        buckles.prism(Mb, [(-0.011, -0.012), (0.011, -0.012), (0.011, 0.012), (-0.011, 0.012)], 0, 0.0028)
+        buckle(Mb, 0.021, 0.024)
+        for j_ in (1, 4):                                                    # pespunte del puño
+            rg = [cp(j_, k % NCc, 0.0003) for k in range(NCc + 1)]; STITCH_EXTRA.append(([p_ for p_, _ in rg], [d_ for _, d_ in rg], (0.0,)))
         # --- rodillera (gema facetada en forma de ataúd), lámina bajo la rodilla y espinillera con arista y punta
         K_, A_, H_ = L[('knee', sgn)], L[('ankle', sgn)], L[('hip', sgn)]
         a = (A_ - K_).normalized(); o = (fwd - a * fwd.dot(a)).normalized(); f = a.cross(o)
@@ -766,14 +802,26 @@ def build_armour(B, M, L, coat, trousers, boots, gloves):
         for side in (-1, 1):
             strip = [lace_pt(z, side * 0.024, 0.0012) for z in np.linspace(0.112, 0.312, 12)]
             lacing.add(*sweep_geom([p for p, _ in strip], [d for _, d in strip], prof_rect(0.011, 0.0, 0.0022, 0.0008), caps=True))
-        eye = {(side, k): lace_pt(z, side * 0.016, 0.0028) for side in (-1, 1) for k, z in enumerate(zs_)}
-        for (side, k), (p, d) in eye.items(): rivets.cyl(basis(p, d), 0.0027, 0.0027, 0.0016, 10)
+        eye = {(side, k): lace_pt(z, side * 0.016, 0.0026) for side in (-1, 1) for k, z in enumerate(zs_)}
+        LP = prof_circle(0.0013, 6)
+        for (side, k), (p, d) in eye.items():                               # ojales: anilla de latón con el agujero oscuro
+            Me = basis(p, d); ring = [Me @ V((0.0024 * cos(2 * pi * q / 12), 0.0024 * sin(2 * pi * q / 12), 0.0004)) for q in range(13)]
+            rivets.add(*sweep_geom(ring, [d] * 13, prof_circle(0.0009, 6), caps=False)); laces.cyl(Me, 0.0017, 0.0017, 0.0006, 10)
+        def lace(ctrl, up, per=5):
+            pts_ = catmull(ctrl, per); laces.add(*sweep_geom(pts_, transport_ups(pts_, up), LP, caps=True))
         for k in range(len(zs_) - 1):
             for side in (-1, 1):
-                p0, d0 = eye[(side, k)]; p1, d1 = eye[(-side, k + 1)]; mid = (p0 + p1) / 2 + (d0 + d1).normalized() * 0.0025
-                pts_ = catmull([p0, mid, p1], 3); laces.add(*sweep_geom(pts_, transport_ups(pts_, d0), prof_rect(0.0030, -0.0007, 0.0007), caps=True))
-        p0, d0 = eye[(-1, 0)]; p1, _ = eye[(1, 0)]; pts_ = catmull([p0, (p0 + p1) / 2 + d0 * 0.002, p1], 4)
-        laces.add(*sweep_geom(pts_, transport_ups(pts_, d0), prof_rect(0.0030, -0.0007, 0.0007), caps=True))
+                p0, d0 = eye[(side, k)]; p1, d1 = eye[(-side, k + 1)]
+                lace([p0, (p0 + p1) / 2 + (d0 + d1).normalized() * (0.0028 + 0.0008 * (side > 0)), p1], d0)
+        p0, d0 = eye[(-1, 0)]; p1, _ = eye[(1, 0)]; lace([p0, (p0 + p1) / 2 + d0 * 0.0022, p1], d0, 6)
+        kt = len(zs_) - 1; pa, da = eye[(-1, kt)]; pb_, db = eye[(1, kt)]; dn = (da + db).normalized()      # lazada
+        T = (pa + pb_) / 2 + dn * 0.0045 + ak * 0.005
+        lace([pa, (pa + T) / 2 + dn * 0.002, T], dn); lace([pb_, (pb_ + T) / 2 + dn * 0.002, T], dn)
+        for sd_ in (-1, 1):
+            lace([T, T + ff * sd_ * 0.010 + ak * 0.008 + dn * 0.004, T + ff * sd_ * 0.021 + ak * 0.003 + dn * 0.006,
+                  T + ff * sd_ * 0.013 - ak * 0.004 + dn * 0.006, T + dn * 0.002], dn, 6)
+            lace([T, T + ff * sd_ * 0.004 - ak * 0.018 + dn * 0.007, T + ff * sd_ * 0.009 - ak * 0.038 + dn * 0.006], dn, 6)
+        laces.sphere(basis(T + dn * 0.0015, dn) @ Matrix.Diagonal((1.2, 1, 0.8, 1)), 0.0034, 12, 8)
         # --- puntera de latón: chapa fina pegada a la bota, con un remache a cada lado
         toe = boots_toe(boots, sgn)
         if toe is not None:
@@ -808,10 +856,11 @@ def build_armour(B, M, L, coat, trousers, boots, gloves):
         for parts, nm, sm in ((smooth_p[sgn], 'Armour_' + side, True), (facet_p[sgn], 'Armour_Faceted_' + side, False)):
             po = parts.obj(nm, M['brass'], smooth=sm, recalc=True)
             so = po.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.003; so.offset = -1.0
-            bv = po.modifiers.new('Bevel', 'BEVEL'); bv.width = 0.0012; bv.segments = 1; bv.limit_method = 'ANGLE'; bv.angle_limit = rad(30)
+            bv = po.modifiers.new('Bevel', 'BEVEL'); bv.width = 0.0011; bv.segments = 3; bv.limit_method = 'ANGLE'; bv.angle_limit = rad(30)
     for sgn in (1, -1):
         po = gplates[sgn].obj('Glove_Plates_' + ('L' if sgn > 0 else 'R'), M['brass'], smooth=True, recalc=True)
         so = po.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0013; so.offset = -1.0
+        bv = po.modifiers.new('Bevel', 'BEVEL'); bv.width = 0.0005; bv.segments = 2; bv.limit_method = 'ANGLE'; bv.angle_limit = rad(40)
     studs.obj('Glove_Studs', M['brass'], smooth=True)
     po = patches.obj('Elbow_Patches', M['dark'], smooth=True, recalc=True)
     so = po.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.003; so.offset = -1.0
@@ -931,9 +980,10 @@ def build_bib(M, coat, trousers):
     for side, (w0, w1) in ((-1, (0.103, 0.070)), (1, (0.110, 0.074))):          # botones: dos filas que convergen
         for k in range(6):
             t = k / 5; z = lerp(1.44, 1.115, t); p, n = on(side * lerp(w0, w1, t), z, 0.0045)
-            riv.sphere(basis(p, n) @ Matrix.Diagonal((1, 1, 0.55, 1)), 0.0075, 12, 6)
+            riv.cyl(basis(p - n * 0.0012, n), 0.0080, 0.0076, 0.0020, 28)
+            riv.sphere(basis(p + n * 0.0002, n) @ Matrix.Diagonal((1, 1, 0.42, 1)), 0.0066, 24, 12)
     for x, z in ((-0.097, 1.465), (0.097, 1.465), (-0.130, 1.440), (0.130, 1.440)):
-        p, n = on(x, z, 0.004); riv.sphere(basis(p, n) @ Matrix.Diagonal((1, 1, 0.6, 1)), 0.0032, 8, 4)
+        p, n = on(x, z, 0.004); riv.sphere(basis(p, n) @ Matrix.Diagonal((1, 1, 0.6, 1)), 0.0032, 14, 7)
     ins = [(-0.100, 1.469), (0.100, 1.469), (0.136, 1.441), (0.079, 1.075), (0.067, 1.022), (0.040, 1.004), (0.0, 0.997),
            (-0.040, 1.004), (-0.067, 1.022), (-0.079, 1.075), (-0.136, 1.441), (-0.100, 1.469)]
     seam = [(lerp(0.060, 0.040, (1.466 - z) / 0.39), z) for z in np.linspace(1.466, 1.076, 24)]   # costura del cruce
@@ -966,17 +1016,44 @@ def build_belt(M, coat, skirts, trousers):
     def on_belt(ang, lift=0.0):
         a = rad(ang); d = V((sin(a), -cos(a), 0)); r = float(np.interp(a % (2 * pi), np.linspace(0, 2 * pi, NA + 1), rr))
         return c + d * (r + 0.006 + lift), d
-    p, d = on_belt(0)                                                     # hebilla grande
-    Mb = bh(p, d)
-    br.prism(Mb, [(-0.042, -0.033), (0.042, -0.033), (0.042, 0.033), (-0.042, 0.033)], 0.0, 0.006)
-    belt.prism(Mb, [(-0.030, -0.021), (0.030, -0.021), (0.030, 0.021), (-0.030, 0.021)], 0.0, 0.0075)
-    br.box(Mb @ Matrix.Translation((0.004, 0, 0.0085)), 0.006, 0.05, 0.004)
+    belt_out = [pts[k] + nrm[k] * 0.006 for k in range(NA + 1)]              # pespunte de los dos cantos
+    STITCH_EXTRA.append((belt_out, list(nrm), (-(hw - 0.0045), hw - 0.0045)))
+    p, d = on_belt(0)                                                     # hebilla grande: marco redondeado, barra y pasador
+    Mb = bh(p, d); W2, H2, rc_ = 0.039, 0.031, 0.009; fr = []
+    for (cx, cy, a0) in ((W2 - rc_, H2 - rc_, 0), (-W2 + rc_, H2 - rc_, 90), (-W2 + rc_, -H2 + rc_, 180), (W2 - rc_, -H2 + rc_, 270)):
+        for k in range(6): a_ = rad(a0 + 18 * k); fr.append(Mb @ V((cx + rc_ * cos(a_), cy + rc_ * sin(a_), 0.0035)))
+    fr.append(fr[0]); br.add(*sweep_geom(fr, [d] * len(fr), prof_rect(0.0078, -0.0028, 0.0028, 0.0018), caps=False))
+    belt.prism(Mb, [(-0.034, -0.025), (0.034, -0.025), (0.034, 0.025), (-0.034, 0.025)], 0.0, 0.0065)
+    br.box(Mb @ Matrix.Translation((0.006, 0, 0.0040)), 0.0065, 0.058, 0.0050)
+    br.box(Mb @ Matrix.Translation((-0.013, 0, 0.0080)), 0.034, 0.0034, 0.0028)
+    for sx in (-1, 1):                                                    # trabillas de cuero a los lados de la hebilla
+        p_, d_ = on_belt(sx * 8.5, 0.0012); dk.box(bh(p_, d_), 0.013, hw * 2 + 0.008, 0.0035)
+    pb = Parts()                                                          # cuerpos de las bolsas (cuero blando)
+    def pouch(Mp, w, h, dpt, flap_k=0.46):
+        """Bolsa de cuero: cuerpo de cantos blandos, tapa doblada sobre la boca, botón de presión y pespuntes."""
+        pb.box(Mp, w, h, dpt); y0, z0, z1, Lf = h / 2, -dpt / 2, dpt / 2 + 0.0022, h * flap_k
+        X = (Mp.to_3x3() @ V((1, 0, 0))).normalized(); ctr = Mp @ V((0, 0, 0))
+        path = catmull([Mp @ V((0, y0 - 0.003, z0 + 0.004)), Mp @ V((0, y0 + 0.0025, z0 + dpt * 0.35)), Mp @ V((0, y0 + 0.0025, z1 - dpt * 0.3)),
+                        Mp @ V((0, y0 - 0.005, z1)), Mp @ V((0, y0 - Lf, z1 + 0.0006))], 6)
+        ups = []
+        for k in range(len(path)):
+            tg = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized(); u = X.cross(tg).normalized()
+            ups.append(u if u.dot(path[k] - ctr) > 0 else -u)
+        dk.add(*sweep_geom(path, ups, prof_rect(w * 1.05, 0.0, 0.0042, 0.0014), caps=True))
+        Z_ = (Mp.to_3x3() @ V((0, 0, 1))).normalized(); fz = z1 + 0.0042 + 0.0006 + 0.0005
+        Msn = Matrix.Translation(Mp @ V((0, y0 - Lf + 0.013, fz - 0.0005))) @ Mp.to_3x3().normalized().to_4x4()
+        br.cyl(Msn @ Matrix.Translation((0, 0, 0.0008)), 0.0062, 0.0058, 0.0016, 24)
+        br.sphere(Msn @ Matrix.Translation((0, 0, 0.0016)) @ Matrix.Diagonal((1, 1, 0.45, 1)), 0.0052, 20, 10)
+        xs_ = w * 0.525 - 0.0055
+        STITCH_EXTRA.append(([Mp @ V((-xs_, y0 - 0.006, fz)), Mp @ V((-xs_, y0 - Lf + 0.0055, fz)), Mp @ V((xs_, y0 - Lf + 0.0055, fz)),
+                              Mp @ V((xs_, y0 - 0.006, fz))], [Z_] * 4, (0.0,)))
+        for sx in (-1, 1):
+            STITCH_EXTRA.append(([Mp @ V((sx * (w / 2 - 0.0055), -h / 2 + 0.006, dpt / 2 + 0.0004)), Mp @ V((sx * (w / 2 - 0.0055), y0 - Lf - 0.002, dpt / 2 + 0.0004))],
+                                 [Z_] * 2, (0.0,)))
     for ang, w, h, dpt, sag in ((-34, 0.07, 0.085, 0.035, 0.0), (-62, 0.06, 0.075, 0.03, 0.0), (34, 0.065, 0.08, 0.035, 0.0),
                                 (60, 0.07, 0.085, 0.035, 0.0), (150, 0.08, 0.07, 0.03, 0.0), (180, 0.10, 0.07, 0.03, 0.0), (-150, 0.08, 0.07, 0.03, 0.0)):
         p, d = on_belt(ang, 0.0); Mp = bh(p + d * (dpt / 2) - V((0, 0, h * 0.28)), d)
-        dk.box(Mp, w, h, dpt)                                             # bolsa
-        dk.box(Mp @ Matrix.Translation((0, h * 0.30, dpt / 2 + 0.002)), w * 1.04, h * 0.42, 0.006)   # tapa
-        ir.box(Mp @ Matrix.Translation((0, h * 0.10, dpt / 2 + 0.006)), 0.012, 0.016, 0.004)
+        pouch(Mp, w, h, dpt)
     # manómetro en la bolsa delantera izquierda
     p, d = on_belt(34, 0.036); Mg = bh(p + V((0, 0, 0.005)), d)
     br.cyl(Mg @ Matrix.Translation((0, 0, 0.006)), 0.024, 0.024, 0.012, 32)
@@ -1005,13 +1082,13 @@ def build_belt(M, coat, skirts, trousers):
         up = (V((0, 0, 0.16)) - d * (rb - rt)).normalized(); n = up.cross(d.cross(up)).normalized()
         P = V((0, 0, zc_)) + d * ((rt + rb) / 2 + 0.019)
         Mp = basis(P, n, V((0, 0, 1)).cross(d))
-        dk.box(Mp, 0.068, 0.16, 0.034); dk.box(Mp @ Matrix.Translation((0, 0.058, 0.019)), 0.071, 0.052, 0.006)
-        ir.box(Mp @ Matrix.Translation((0, 0.040, 0.024)), 0.012, 0.016, 0.004)
+        pouch(Mp, 0.068, 0.16, 0.034, 0.32)
         Ms = basis(V((0, 0, zc - 0.055)) + d * (skirt_r(d, zc - 0.055) + 0.004), d, V((0, 0, 1)).cross(d))
         dk.box(Ms, 0.024, 0.09, 0.005)
     belt.obj('Belt', M['dark'], smooth=True)
-    dk.obj('Pouches', M['dark'], smooth=False, bevel=0.003, bevel_seg=2)
-    br.obj('Belt_Brass', M['brass'], smooth=True, bevel=0.0008)
+    dk.obj('Pouch_Flaps', M['dark'], smooth=True, bevel=0.0012, bevel_seg=2)
+    pb.obj('Pouches', M['dark'], smooth=True, bevel=0.006, bevel_seg=4)
+    br.obj('Belt_Brass', M['brass'], smooth=True, bevel=0.0006)
     ir.obj('Belt_Iron', M['iron'], smooth=False, bevel=0.0006)
     fc.obj('Gauge_Face', M['face'], smooth=True); gl.obj('Gauge_Glass', M['glass'], smooth=True); rd.obj('Gauge_Needle', M['red'])
 
@@ -1056,6 +1133,164 @@ def compare(views, workbench=False, samples=32):
     common.ok('comparaciones: ' + ', '.join('cmp_%s.png' % v for v in views))
 
 # ----------------------------------------------------------------------------------------------- principal
+# ----------------------------------------------------------------------------------------------- pase de calidad (v4): ropa
+def set_subsurf(ob, lv):
+    for m in ob.modifiers:
+        if m.type == 'SUBSURF': m.levels = m.render_levels = lv; return m
+    m = ob.modifiers.new('Subdivision', 'SUBSURF'); m.levels = m.render_levels = lv; return m
+
+def leather_edge(ob, w=0.0016, seg=2):
+    """Canto redondeado del cuero (pieza con Solidify)."""
+    bv = ob.modifiers.new('Edge', 'BEVEL'); bv.width = w; bv.segments = seg; bv.limit_method = 'ANGLE'; bv.angle_limit = rad(50)
+    return bv
+
+def folds(ob, name, center, axis, side, radius, wave, strength, side_lo=-0.2, side_hi=0.6, turb=3.0, rmax=0.09):
+    """Arrugas en bandas (textura de madera en bandas con ruido) perpendiculares a «axis», alrededor de «center», solo por
+    el lado «side»; un Displace tras la subdivisión, enmascarado con un grupo de vértices."""
+    co, _ = mesh_arrays(ob); axis = V(axis).normalized(); vg = ob.vertex_groups.new(name=name)
+    for i, p in enumerate(co):
+        q = V(p) - center; s_ = q.dot(axis); r = q - axis * s_
+        if r.length < 1e-6: continue
+        w = math.exp(-(s_ / radius) ** 2) * sstep(side_lo, side_hi, r.normalized().dot(side)) * (1 - sstep(rmax * 0.75, rmax, r.length))
+        if w > 0.02: vg.add([i], w, 'REPLACE')
+    em = bpy.data.objects.new(name + '_Axis', None); K.COL.objects.link(em); em.location = center
+    em.rotation_mode = 'QUATERNION'; em.rotation_quaternion = V((1, 1, 1)).normalized().rotation_difference(axis)
+    sc = wave / (2 * pi / (10 * 3 ** 0.5)); em.scale = (sc, sc, sc); em.hide_render = True
+    tx = bpy.data.textures.new(name, 'WOOD'); tx.wood_type = 'BANDNOISE'; tx.noise_basis_2 = 'SIN'; tx.turbulence = turb; tx.noise_scale = 0.8
+    dp = ob.modifiers.new(name, 'DISPLACE'); dp.texture = tx; dp.texture_coords = 'OBJECT'; dp.texture_coords_object = em
+    dp.strength = strength; dp.mid_level = 0.5; dp.vertex_group = name; dp.direction = 'NORMAL'
+    return dp
+
+class Seams:
+    """Costuras: vivo de cuero (opcional) y una o dos filas de puntadas sobre una superficie."""
+    def __init__(self): self.th, self.welt = Parts(), Parts()
+    def line(self, pts, nrm, offs=(-0.0042, 0.0042), welt=True, step=0.0052, slen=0.0033, sw=0.0009, lift=0.0005):
+        if len(pts) < 2: return
+        n0 = len(pts); P = resample(pts, max(4, int(sum((pts[i + 1] - pts[i]).length for i in range(n0 - 1)) / 0.0025)))
+        Nn = [nrm[min(n0 - 1, int(round(k / (len(P) - 1) * (n0 - 1))))] for k in range(len(P))]
+        if welt: self.welt.add(*sweep_geom(P, Nn, K.prof_halfround(0.0034, 0.0009, 5), caps=True))
+        for (j, t_, p) in along(P, step, 0.004, 0.004):
+            k = min(len(P) - 2, j); tg = (P[k + 1] - P[k]).normalized(); n = Nn[k]; sd = n.cross(tg).normalized()
+            for o in offs:
+                c = p + sd * o + n * (lift + (0.0006 if welt and abs(o) < 0.003 else 0.0))
+                self.th.add(*sweep_geom([c - tg * slen / 2, c + tg * slen / 2], [n, n], [(-sw / 2, 0.0), (0.0, sw * 0.55), (sw / 2, 0.0)], caps=True))
+    def obj(self, M, welt_mat):
+        self.th.obj('Stitches', M['thread'], smooth=True)
+        if self.welt.bm.verts: self.welt.obj('Seam_Welts', welt_mat, smooth=True)
+
+def snap_rays(bvh, rays, lift=0.0, inside=False):
+    """Puntos de superficie a partir de rayos (origen, dirección); devuelve (puntos, normales hacia fuera).
+    inside=True: los rayos salen de dentro de la prenda (la normal de fuera va con el rayo)."""
+    P, N = [], []
+    for o, d in rays:
+        h = bvh.ray_cast(V(o), V(d).normalized(), 1.5)
+        if h[0] is None: continue
+        n = h[1] if (h[1].dot(V(d)) < 0) != inside else -h[1]
+        P.append(h[0] + n * lift); N.append(n)
+    return P, N
+
+def fur_locks(M, n_total=450):
+    """Borrego: mechones rizados (tubos cortos que se afinan y se curvan) repartidos por área sobre el rollo y las solapas."""
+    rng = np.random.default_rng(7); dg = bpy.context.evaluated_depsgraph_get(); tris = []
+    lap_n = V((0, -1, 0.35)).normalized()
+    for nm in ('Collar_Fur', 'Collar_Lapels'):
+        ob = bpy.data.objects[nm]; ev = ob.evaluated_get(dg); me = ev.to_mesh(); me.calc_loop_triangles()
+        co = [V(v.co) for v in me.vertices]
+        for lt in me.loop_triangles:
+            a, b, c = (co[i] for i in lt.vertices); n = (b - a).cross(c - a); ar = n.length / 2
+            if ar < 1e-10: continue
+            n.normalize(); m_ = (a + b + c) / 3
+            if nm == 'Collar_Fur':
+                rh = V((m_.x, m_.y - 0.01, 0)); rh = rh.normalized() if rh.length > 1e-6 else V((0, -1, 0))
+                if n.z < -0.35 or n.dot(rh) < -0.45: continue                  # ni la cara de abajo ni la del cuello
+            elif n.dot(lap_n) < 0.2: continue
+            tris.append((a, b, c, n, ar))
+        ev.to_mesh_clear()
+    ar = np.array([t[4] for t in tris]); pick = rng.choice(len(tris), n_total, p=ar / ar.sum()); locks = Parts()
+    for i in pick:
+        a, b, c, n, _ = tris[i]; r1, r2 = rng.random(), rng.random(); s1 = r1 ** 0.5
+        p = a * (1 - s1) + b * (s1 * (1 - r2)) + c * (s1 * r2)
+        t1 = n.orthogonal().normalized(); t2 = n.cross(t1); g = rng.uniform(0, 2 * pi); tang = t1 * cos(g) + t2 * sin(g)
+        dn = V((0, 0, -1)) - n * (-n.z); dn = dn.normalized() if dn.length > 1e-4 else tang
+        flow = (tang * 0.65 + dn * 0.35).normalized(); curl = n.cross(flow).normalized() * (1 if rng.random() < 0.5 else -1)
+        L = rng.uniform(0.0045, 0.0080); r0 = rng.uniform(0.0028, 0.0042); d0 = (n * 0.8 + flow * 0.6).normalized()
+        ctrl = [p - n * 0.0018, p + d0 * L * 0.42, p + (d0 * 0.55 + flow * 0.5) * L * 0.85 + curl * L * 0.2,
+                p + (flow * 0.85 + curl * 0.4) * L + n * L * 0.35]
+        pts = catmull(ctrl, 2); k_ = len(pts) - 1
+        locks.add(*sweep_geom(pts, transport_ups(pts, n), prof_circle(r0, 6), caps=True, scales=[lerp(1.0, 0.35, (k / k_) ** 1.6) for k in range(k_ + 1)]))
+    locks.obj('Collar_Fur_Locks', M['fur'], smooth=True)
+
+def detail_garments(B, M, L, coat, trousers, skirts, boots, gloves):
+    # resolución: subdivisión 2 en la ropa (siluetas limpias de cerca)
+    for ob in (coat, trousers, gloves): set_subsurf(ob, 2)
+    set_subsurf(boots, 1); set_subsurf(bpy.data.objects['Turtleneck'], 1)
+    curls = bpy.data.textures.new('Fur_Curls', 'VORONOI'); curls.distance_metric = 'DISTANCE'; curls.noise_scale = 0.0055
+    curls.weight_1, curls.weight_2 = -1.0, 0.0; curls.noise_intensity = 1.0
+    for nm in ('Collar_Fur', 'Collar_Lapels'):
+        ob = bpy.data.objects[nm]
+        for m in list(ob.modifiers):
+            if m.type in ('SUBSURF', 'DISPLACE'): ob.modifiers.remove(m)
+        if nm == 'Collar_Lapels':
+            so = ob.modifiers['Solidify']; so.edge_crease_outer = 1.0; so.edge_crease_rim = 0.6
+        set_subsurf(ob, 3)
+        dp = ob.modifiers.new('Lumps', 'DISPLACE'); dp.texture = bpy.data.textures['Fur_Lumps']; dp.strength = 0.010 if nm == 'Collar_Fur' else 0.007; dp.mid_level = 0.5
+        dc = ob.modifiers.new('Curls', 'DISPLACE'); dc.texture = curls; dc.strength = 0.0045; dc.mid_level = 0.25
+    for ob in skirts + [bpy.data.objects['Coat_Bib']]: leather_edge(ob)
+    # arrugas: dentro del codo, corva y cintura (encima del cinturón, por los lados y la espalda)
+    fwd = V((0, -1, 0))
+    for sgn in (1, -1):
+        S, E, Wr = L[('shoulder', sgn)], L[('elbow', sgn)], L[('wrist', sgn)]; out = V((sgn, 0, 0))
+        ax = ((E - S).normalized() + (Wr - E).normalized()).normalized(); sd = (fwd * 0.85 - out * 0.5); sd = (sd - ax * sd.dot(ax)).normalized()
+        folds(coat, 'Folds_Elbow_%s' % ('L' if sgn > 0 else 'R'), E + ax * 0.01, ax, sd, 0.065, 0.021, 0.0045)
+        Kn, A_, H_ = L[('knee', sgn)], L[('ankle', sgn)], L[('hip', sgn)]
+        ax = ((Kn - H_).normalized() + (A_ - Kn).normalized()).normalized(); bk = V((0, 1, 0)); bk = (bk - ax * bk.dot(ax)).normalized()
+        folds(trousers, 'Folds_Knee_%s' % ('L' if sgn > 0 else 'R'), Kn + ax * 0.01, ax, bk, 0.055, 0.024, 0.005, rmax=0.11)
+    folds(coat, 'Folds_Waist', V((0, 0, 1.125)), V((0, 0, 1)), V((0, 1, 0)), 0.035, 0.028, 0.0035, side_lo=-0.75, side_hi=0.1, rmax=0.5)
+    bpy.context.view_layer.update()
+    # costuras con pespunte
+    sm = Seams(); cb = bvh_of(coat, True)
+    P, N = snap_rays(cb, [((0, 0.45, z), (0, -1, 0)) for z in np.linspace(1.49, 1.085, 40)]); sm.line(P, N)          # espalda
+    for sgn in (1, -1):
+        P, N = snap_rays(cb, [((0, 0.01, z), (sgn, 0, 0)) for z in np.linspace(1.27, 1.085, 18)], inside=True); sm.line(P, N)    # costados
+        P, N = snap_rays(cb, [((sgn * (bib_w(z) + 0.024), -0.6, z), (0, 1, 0)) for z in np.linspace(1.43, 1.085, 30)])  # delanteros
+        sm.line(P, N, offs=(0.0,), welt=True)
+        S, E, Wr = L[('shoulder', sgn)], L[('elbow', sgn)], L[('wrist', sgn)]; out = V((sgn, 0, 0)); rays = []
+        for s_ in np.linspace(0.0, 1.0, 46):                              # costura trasera de la manga, hombro → puño
+            if s_ < 0.5: c = S.lerp(E, 0.10 + s_ / 0.5 * 0.90); a = (E - S).normalized()
+            else: c = E.lerp(Wr, (s_ - 0.5) / 0.5 * 0.86); a = (Wr - E).normalized()
+            d = V((0, 1, 0)) * 0.9 + out * 0.35; d = (d - a * d.dot(a)).normalized(); rays.append((c, d))
+        P, N = snap_rays(cb, rays, inside=True); keep = [i for i, p in enumerate(P) if p.z > 1.005]
+        sm.line([P[i] for i in keep], [N[i] for i in keep])
+    for ob in skirts:                                                      # faldones: dobladillo y cantos
+        co, _ = mesh_arrays(ob); nu = 23; rows = co.reshape(-1, nu, 3); sb = bvh_of(ob)
+        def on_skirt(pts):
+            P, N = [], []
+            for p in pts:
+                loc, n, _, _ = sb.find_nearest(V(p))
+                if loc is not None: P.append(loc + n * 0.0002); N.append(n)
+            return P, N
+        hem = [V(rows[-1, i]).lerp(V(rows[-2, i]), 0.42) for i in range(nu)]
+        sm.line(*on_skirt(hem), offs=(0.0,), welt=False)
+        edges = {'FL': [0], 'FR': [nu - 1], 'BL': [nu - 1], 'BR': [0]}[ob.name[-2:]]
+        for ci in edges:
+            cj = 1 if ci == 0 else nu - 2; t_ = 0.012 / max(1e-6, np.linalg.norm(rows[2, cj] - rows[2, ci]))
+            sm.line(*on_skirt([V(rows[j, ci]).lerp(V(rows[j, cj]), min(0.9, t_)) for j in range(1, len(rows) - 1)]), offs=(0.0,), welt=False)
+    for P, N, offs in STITCH_EXTRA: sm.line([V(p) for p in P], [V(n) for n in N], offs=offs, welt=False)
+    ge = bvh_of(gloves, True)                                             # guantes: costuras a los lados de los dedos
+    for sgn, g in GLOVE.items():
+        n_h = g['n_h']
+        for J, is_thumb in g['chains']:
+            J = list(J[1:4] if is_thumb else J[0:3]); J.append(J[-1] + (J[-1] - J[-2]) * 0.85)
+            for sd_ in ((1,) if is_thumb else (-1, 1)):
+                rays = []
+                for q in range(len(J) - 1):
+                    ax = (J[q + 1] - J[q]).normalized(); sdir = ax.cross(n_h).normalized() * sd_
+                    for t_ in np.linspace(0, 1, 7)[:-1]: rays.append((J[q].lerp(J[q + 1], t_), sdir))
+                P, N = snap_rays(ge, rays, inside=True)
+                if len(P) > 4: sm.line(P[:-2], N[:-2], offs=(0.0,), welt=False, step=0.0040, slen=0.0024, sw=0.0007)
+    sm.obj(M, M['coat'])
+    fur_locks(M)
+
 def build_all():
     common.vacia()
     K.COL = bpy.data.collections.new('Pilot_Body'); bpy.context.scene.collection.children.link(K.COL)
@@ -1069,6 +1304,7 @@ def build_all():
     if arg('--landmarks'):
         for k, v in sorted(L.items(), key=lambda kv: str(kv[0])): common.info('%s %s' % (k, tuple(round(c, 3) for c in v)))
     build_armour(B, M, L, coat, trousers, boots, gloves); build_bib(M, coat, trousers); build_belt(M, coat, skirts, trousers)
+    detail_garments(B, M, L, coat, trousers, skirts, boots, gloves)
     common.info('triángulos (con modificadores): %d' % tris_eval(True))
     return body
 
@@ -1091,7 +1327,7 @@ def shot(name, loc, target, lens=50, res=(800, 800)):
 SHOTS = {
     'neck': ((0.35, -0.9, 1.65), (0.0, 0.0, 1.45), 60), 'shoulder': ((0.9, -0.6, 1.6), (0.2, 0.0, 1.35), 60),
     'q34': ((1.6, -2.4, 1.4), (0.0, 0.0, 0.95), 50), 'q34b': ((-1.5, 2.4, 1.4), (0.0, 0.0, 0.95), 50), 'arm_r': ((-1.05, -0.45, 1.25), (-0.36, -0.03, 1.10), 45), 'shin': ((0.32, -0.80, 0.45), (0.15, 0.0, 0.36), 60),
-    'legs': ((0.6, -1.4, 0.5), (0.0, 0.0, 0.45), 55),
+    'legs': ((0.6, -1.4, 0.5), (0.0, 0.0, 0.45), 55), 'back_up': ((0.55, 1.15, 1.35), (0.05, 0.0, 1.18), 45),
     'fp_l': ((0.66, 0.10, 1.40), (0.42, -0.08, 0.95), 40), 'hand_l': ((0.78, -0.30, 1.02), (0.43, -0.09, 0.93), 65),
     'arm_out': ((1.05, -0.45, 1.25), (0.36, -0.03, 1.10), 45), 'elbow': ((0.55, 0.75, 1.30), (0.33, 0.02, 1.15), 50), 'toe': ((0.45, -0.55, 0.22), (0.15, -0.08, 0.06), 50), 'belt': ((0.25, -1.0, 1.1), (0.0, 0.0, 1.0), 55),
 }
