@@ -204,9 +204,25 @@ def build_coat(B, M):
     torso &= ~(c[:, 2] > 1.53)                                        # el cuello va aparte (cuello alto y borrego)
     arms = B.sets({20, 21}) | (B.sets({11, 12}) & (c[:, 2] > 1.0))        # la manga acaba bajo el puño del guante
     ob = garment(B, 'Coat', torso | arms, coat_thick, [M['coat']], iters=30, subsurf=0)
-    envelope_torso(ob, B)
+    envelope_torso(ob, B); drape_back(ob)
     ss = ob.modifiers.new('Subdivision', 'SUBSURF'); ss.levels = ss.render_levels = 1
     return ob
+
+def drape_back(ob, z_belt=1.075):
+    """La espalda del abrigo cae recta desde los omóplatos hasta el cinturón (sin seguir la curva lumbar, que hacía chepa)."""
+    co, _ = mesh_arrays(ob); P = co.copy()
+    back = (co[:, 1] > 0.0) & (np.abs(co[:, 0]) < 0.21)
+    for i in np.where(back & (co[:, 2] > z_belt) & (co[:, 2] < 1.44))[0]:
+        x = co[i, 0]; col = back & (np.abs(co[:, 0] - x) < 0.012)
+        up = col & (co[:, 2] > 1.26) & (co[:, 2] < 1.46); lo = col & (np.abs(co[:, 2] - z_belt) < 0.02)
+        if not up.any() or not lo.any(): continue
+        k = np.where(up)[0][co[up, 1].argmax()]; zb, yb = co[k, 2], co[k, 1]; yl = co[lo, 1].max()
+        w = 1 - sstep(0.15, 0.21, abs(x)); yb_ = yb - 0.008                    # omóplatos algo más planos
+        bump = math.exp(-((co[i, 2] - zb) / 0.07) ** 2)
+        if co[i, 2] >= zb: P[i, 1] = co[i, 1] - 0.008 * bump * w; continue
+        t = (co[i, 2] - z_belt) / max(1e-3, zb - z_belt); target = lerp(max(yl + 0.004, yb_ - 0.024), yb_, t ** 0.9) - 0.0015
+        y0 = co[i, 1] - 0.008 * bump; P[i, 1] = co[i, 1] + (max(y0, target) - co[i, 1]) * w
+    ob.data.vertices.foreach_set('co', P.ravel()); ob.data.update()
 
 def envelope_torso(ob, B, win=24.0):
     """Rellena los huecos del torso (entre pectorales, abdominales) con la envolvente de cada corte: el abrigo cae
@@ -1189,7 +1205,7 @@ def snap_rays(bvh, rays, lift=0.0, inside=False):
         P.append(h[0] + n * lift); N.append(n)
     return P, N
 
-def fur_locks(M, n_total=450):
+def fur_locks(M, n_total=400):
     """Borrego: mechones rizados (tubos cortos que se afinan y se curvan) repartidos por área sobre el rollo y las solapas."""
     rng = np.random.default_rng(7); dg = bpy.context.evaluated_depsgraph_get(); tris = []
     lap_n = V((0, -1, 0.35)).normalized()
@@ -1224,7 +1240,7 @@ def detail_garments(B, M, L, coat, trousers, skirts, boots, gloves):
     # resolución: subdivisión 2 en la ropa (siluetas limpias de cerca)
     for ob in (coat, trousers, gloves): set_subsurf(ob, 2)
     set_subsurf(boots, 1); set_subsurf(bpy.data.objects['Turtleneck'], 1)
-    curls = bpy.data.textures.new('Fur_Curls', 'VORONOI'); curls.distance_metric = 'DISTANCE'; curls.noise_scale = 0.0055
+    curls = bpy.data.textures.new('Fur_Curls', 'VORONOI'); curls.distance_metric = 'DISTANCE'; curls.noise_scale = 0.0075
     curls.weight_1, curls.weight_2 = -1.0, 0.0; curls.noise_intensity = 1.0
     for nm in ('Collar_Fur', 'Collar_Lapels'):
         ob = bpy.data.objects[nm]
@@ -1232,7 +1248,7 @@ def detail_garments(B, M, L, coat, trousers, skirts, boots, gloves):
             if m.type in ('SUBSURF', 'DISPLACE'): ob.modifiers.remove(m)
         if nm == 'Collar_Lapels':
             so = ob.modifiers['Solidify']; so.edge_crease_outer = 1.0; so.edge_crease_rim = 0.6
-        set_subsurf(ob, 3)
+        set_subsurf(ob, 2)
         dp = ob.modifiers.new('Lumps', 'DISPLACE'); dp.texture = bpy.data.textures['Fur_Lumps']; dp.strength = 0.010 if nm == 'Collar_Fur' else 0.007; dp.mid_level = 0.5
         dc = ob.modifiers.new('Curls', 'DISPLACE'); dc.texture = curls; dc.strength = 0.0045; dc.mid_level = 0.25
     for ob in skirts + [bpy.data.objects['Coat_Bib']]: leather_edge(ob)
@@ -1327,7 +1343,7 @@ def shot(name, loc, target, lens=50, res=(800, 800)):
 SHOTS = {
     'neck': ((0.35, -0.9, 1.65), (0.0, 0.0, 1.45), 60), 'shoulder': ((0.9, -0.6, 1.6), (0.2, 0.0, 1.35), 60),
     'q34': ((1.6, -2.4, 1.4), (0.0, 0.0, 0.95), 50), 'q34b': ((-1.5, 2.4, 1.4), (0.0, 0.0, 0.95), 50), 'arm_r': ((-1.05, -0.45, 1.25), (-0.36, -0.03, 1.10), 45), 'shin': ((0.32, -0.80, 0.45), (0.15, 0.0, 0.36), 60),
-    'legs': ((0.6, -1.4, 0.5), (0.0, 0.0, 0.45), 55), 'back_up': ((0.55, 1.15, 1.35), (0.05, 0.0, 1.18), 45),
+    'legs': ((0.6, -1.4, 0.5), (0.0, 0.0, 0.45), 55), 'back_side': ((0.95, 0.30, 1.40), (0.0, 0.10, 1.30), 45), 'back_up': ((0.55, 1.15, 1.35), (0.05, 0.0, 1.18), 45),
     'fp_l': ((0.66, 0.10, 1.40), (0.42, -0.08, 0.95), 40), 'hand_l': ((0.78, -0.30, 1.02), (0.43, -0.09, 0.93), 65),
     'arm_out': ((1.05, -0.45, 1.25), (0.36, -0.03, 1.10), 45), 'elbow': ((0.55, 0.75, 1.30), (0.33, 0.02, 1.15), 50), 'toe': ((0.45, -0.55, 0.22), (0.15, -0.08, 0.06), 50), 'belt': ((0.25, -1.0, 1.1), (0.0, 0.0, 1.0), 55),
 }
