@@ -954,6 +954,7 @@ def resample(pts, n):
         t = (s - d[j]) / max(1e-9, d[j + 1] - d[j]); out.append(pts[j].lerp(pts[j + 1], t))
     return out
 
+SEAT = {}
 def side_curves(sgn):
     """Bordes de la rejilla lateral. A: 9 mm por dentro del borde trasero de la visera (RT→RB→BC1), donde va el marco
     de latón que recibe la visera al cerrarse. B: la carcasa del engranaje y el borde delantero de la mejilla (4 mm por
@@ -971,6 +972,17 @@ def side_curves(sgn):
     a2 = yz(BC1) + n2 * m
     xs = sgn * 0.0028
     A = [V((s0.x - xs, a0.x, a0.y)), V((RB.x - xs, am.x, am.y)), V((BC1.x - xs, a2.x, a2.y))]
+    # asiento de la visera: 3,5 mm por detrás del borde y 7,5 mm por debajo del cristal (bajo la barra de la visera),
+    # para que no se vea el interior por la rendija entre la barra y el marco
+    def pn(names):
+        q = [vp(k, sgn) for k in names]; n = V()
+        for a, b in zip(q, q[1:] + q[:1]): n += V(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+        n.normalize(); return n if n.dot(sum(q, V()) / len(q) - VC) > 0 else -n
+    nS, nL = pn(SIDE_PANES[2]), pn(SIDE_PANES[1])
+    m2, dd = 0.0035, 0.0075
+    l0 = yz(s0) + n1 * m2; lm = yz(RB) + (n1 + n2) * (1.5 * m2 / (1 + n1.dot(n2))); l2 = yz(BC1) + n2 * m2
+    Ls = [V((s0.x, l0.x, l0.y)) - nS * dd, V((RB.x, lm.x, lm.y)) - (nS + nL).normalized() * dd, V((BC1.x, l2.x, l2.y)) - nL * dd]
+    SEAT[sgn] = Ls
     Mc, Lg, n0, outline, ins, front = jaw_guard(sgn)
     raw = [(-0.012, -0.008), (0.012, -0.012), (Lg * 0.55, -0.020), (Lg - 0.012, -0.034), (Lg + 0.012, -0.041)]
     gp = [Mc @ V((x, (y + 0.004) * sgn, -0.0015)) for x, y in raw]
@@ -999,6 +1011,12 @@ def build_side_walls(M, root):
         F = frames(pts, ups)
         for (j, t_, p) in along(pts, 0.021, 0.008, 0.006): fr.rivet(p + F[j][1] * 0.0024, F[j][1], 0.0015)
         fr.obj('Side_Grille_Frame_' + nm, M['brass'], root, smooth=True)
+        # asiento de latón bajo la barra trasera de la visera (cierra la rendija)
+        Lr = resample(SEAT[sgn], 60)
+        sv = [Lr[i].lerp(pts[i] - ups[i] * 0.0006, j / 3) for i in range(60) for j in range(4)]
+        sf = [(i * 4 + j, i * 4 + j + 1, (i + 1) * 4 + j + 1, (i + 1) * 4 + j) for i in range(59) for j in range(3)]
+        so_ = mesh_obj('Side_Grille_Seat_' + nm, sv, sf, [M['brass']], root, True, outward=V((sgn, 0, 0)))
+        so = so_.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0012; so.offset = -1.0
 
 T_IN = 0.0075                                   # grosor de la calota (cuero + forro) en la cara interior
 
@@ -1264,6 +1282,10 @@ VIEWS = {   # dirección hacia la cámara, «arriba» de la imagen, centro y esc
     'bottom': ((0, 0, -1), (0, 1, 0), (0, -0.02, -0.05), 0.44),
     'cheek_l': ((1.0, -0.55, 0.10), (0, 0, 1), (0.095, -0.085, -0.095), -0.42),
     'cheek_r': ((-1.0, -0.55, 0.10), (0, 0, 1), (-0.095, -0.085, -0.095), -0.42),
+    'ck_l': ((0.16, -0.115, 0.105), (0, 0, 1), (0.10, -0.085, -0.085), -0.22, 50),
+    'ck_r': ((-0.16, -0.115, 0.105), (0, 0, 1), (-0.10, -0.085, -0.085), -0.22, 50),
+    'ck_l2': ((0.125, -0.205, 0.0), (0, 0, 1), (0.095, -0.095, -0.10), -0.24, 50),
+    'ck_r2': ((-0.125, -0.205, 0.0), (0, 0, 1), (-0.095, -0.095, -0.10), -0.24, 50),
     'q_left': ((1.0, -0.62, 0.12), (0, 0, 1), (0, -0.02, -0.05), 0.0),
     'q_right': ((-1.0, -0.62, 0.12), (0, 0, 1), (0, -0.02, -0.05), 0.0),
 }
@@ -1421,4 +1443,9 @@ r = arg('--render')
 if r:
     which = ['closed', 'open'] if r is True else r.split(',')
     do_renders(root, which, int(arg('--samples', 32)))
+vw = arg('--views')                       # solo unas vistas, con la visera cerrada: --views ck_l,ck_r
+if vw and vw is not True:
+    setup_render(int(arg('--samples', 32))); set_open(root, 0.0)
+    ds = [render_view(v, os.path.join(OUT, 'r_%s.png' % v), 700) for v in vw.split(',')]
+    sheet(ds, os.path.join(OUT, 'views.png'), 700, min(4, len(ds)))
 if not arg('--nosave'): save_blend(root)
