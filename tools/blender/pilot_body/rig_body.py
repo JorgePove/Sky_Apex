@@ -25,9 +25,9 @@ def sstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 
 # ----------------------------------------------------------------------------------------------- esqueleto
 # Lado izquierdo del piloto = +X. Posiciones sacadas de las juntas del cuerpo base (grupos de caras), en metros.
 CENTER = [('Hips', None, (0, 0.000, 0.955), (0, 0.004, 1.065)), ('Spine', 'Hips', (0, 0.004, 1.065), (0, 0.016, 1.190)),
-          ('Chest', 'Spine', (0, 0.016, 1.190), (0, 0.022, 1.330)), ('UpperChest', 'Chest', (0, 0.022, 1.330), (0, 0.016, 1.515)),
-          ('Neck', 'UpperChest', (0, 0.016, 1.515), (0, -0.008, 1.620)), ('Head', 'Neck', (0, -0.008, 1.620), (0, -0.008, 1.830)),
-          ('Helmet', 'Head', (0, -0.045, 1.700), (0, -0.045, 1.800))]                       # origen del casco
+          ('Chest', 'Spine', (0, 0.016, 1.190), (0, 0.022, 1.330)), ('UpperChest', 'Chest', (0, 0.022, 1.330), (0, 0.012, 1.512)),
+          ('Neck', 'UpperChest', (0, 0.012, 1.512), (0, -0.030, 1.640)), ('Head', 'Neck', (0, -0.030, 1.640), (0, -0.050, 1.830)),
+          ('Helmet', 'Head', (0, -0.060, 1.735), (0, -0.060, 1.835))]                       # origen del casco: medido contra la cabeza (1-2 cm de holgura arriba y detrás, orejas en sus almohadillas)
 SIDE = [('Shoulder', 'UpperChest', (0.028, -0.010, 1.475), (0.172, 0.008, 1.447)), ('UpperArm', 'Shoulder', (0.172, 0.008, 1.447), (0.313, 0.001, 1.197)),
         ('LowerArm', 'UpperArm', (0.313, 0.001, 1.197), (0.400, -0.068, 0.975)), ('Hand', 'LowerArm', (0.400, -0.068, 0.975), (0.436, -0.106, 0.898)),
         ('UpperLeg', 'Hips', (0.098, -0.005, 0.925), (0.148, 0.018, 0.513)), ('LowerLeg', 'UpperLeg', (0.148, 0.018, 0.513), (0.183, 0.058, 0.098)),
@@ -190,6 +190,44 @@ def tuck(depth=0.024):
         f *= sstep(0.05, 0.08, r); q[:, :2] += d / r[:, None] * (depth * f)[:, None]; ob.data.vertices.foreach_set('co', q.astype(np.float32).ravel()); ob.data.update()
         if f.any(): common.info('hundido bajo el faldón: %-14s %4d vértices' % (k, (f > 0.01).sum()))
 
+def load_head():
+    """Cabeza, cuello y ojos (head_build.py)."""
+    with bpy.data.libraries.load(os.path.join(common.PROYECTOS, 'pilot_head.blend')) as (a, b): b.objects = ['Head', 'Eyes']
+    for o, n in zip(b.objects, ('Pilot_Head', 'Pilot_Eyes')): bpy.context.scene.collection.objects.link(o); o.name = o.data.name = n
+
+def neck_fit():
+    """Ciñe el cuello alto al cuello: el original se midió contra la barbilla y por delante se abría en pico. Aros inclinados
+    como el cuello: el borde queda a 1,56 m delante, bajo la barbilla, y a 1,60 m en la nuca."""
+    b = bpy.data.objects['Body_Base']; B = coords(b); bv = BVHTree.FromPolygons(B.tolist(), tris(b).tolist()); ob = bpy.data.objects['Turtleneck']; q = coords(ob).astype(float); Z = np.linspace(1.47, 1.61, 29); cy = []
+    for z in Z: m = (np.abs(B[:, 2] - z) < 0.012) & (np.abs(B[:, 0]) < 0.085) & (B[:, 1] > -0.11) & (B[:, 1] < 0.10); cy.append((B[m, 1].min() + B[m, 1].max()) / 2)
+    y0 = np.interp(q[:, 2], Z, cy); a = np.arctan2(q[:, 0], -(q[:, 1] - y0)); r = np.hypot(q[:, 0], q[:, 1] - y0); u = np.clip((q[:, 2] - 1.485) / 0.115, 0, 1.02)
+    off = np.array([r[i] - r[(np.abs(q[:, 2] - q[i, 2]) < 0.0035) & (np.abs(np.angle(np.exp(1j * (a - a[i])))) < 0.06)].mean() for i in range(len(q))]).clip(-0.003, 0.003)                    # cara de fuera o de dentro
+    nu, na = 14, 72; U = np.linspace(0, 1.02, nu); A = np.arange(na) * 2 * pi / na; cyn = lambda t: -0.010 - 0.028 * t; czn = lambda t: 1.485 + 0.0965 * t; R = np.zeros((nu, na)); dz = lambda t, an: -0.34 * t * np.cos(an)
+    for i, t in enumerate(U):
+        for k, an in enumerate(A):
+            d = V((sin(an), -cos(an), dz(t, an))); n = d.length; h = bv.ray_cast(V((0, cyn(t), czn(t))), d / n, 0.4); R[i, k] = h[3] / n if h[0] is not None else 0.07
+        for _ in range(3): R[i] = (np.roll(R[i], 1) + R[i] + np.roll(R[i], -1)) / 3
+    R += 0.0055 + 0.0020 * sstep(0.9, 1.0, U)[:, None]; fi = u / U[-1] * (nu - 1); i0 = np.clip(np.floor(fi).astype(int), 0, nu - 2); f = fi - i0; fk = (a % (2 * pi)) / (2 * pi) * na; k0 = np.floor(fk).astype(int) % na; k1 = (k0 + 1) % na; g = fk - np.floor(fk)
+    rn = (R[i0, k0] * (1 - g) + R[i0, k1] * g) * (1 - f) + (R[i0 + 1, k0] * (1 - g) + R[i0 + 1, k1] * g) * f + off; new = np.stack([np.sin(a) * rn, cyn(u) - np.cos(a) * rn, czn(u) + dz(u, a) * rn], 1); w = sstep(0.0, 0.40, u)[:, None]
+    new = q * (1 - w) + new * w
+    for i in np.where(u > 0.3)[0]:                                                           # y pegado a la piel hasta el borde: por delante seguía abriéndose 1 cm
+        p, n, _, _ = bv.find_nearest(new[i]); d = (V(new[i]) - p).dot(n); t = 0.0042 + off[i]; k = float(sstep(0.3, 0.6, u[i]))
+        if d > t: new[i] = np.array(V(new[i]) * (1 - k) + (p + n * t) * k)
+    ob.data.vertices.foreach_set('co', new.astype(np.float32).ravel()); ob.data.update()
+
+def lapel_lift(depth=0.0042):
+    """Separa del abrigo la punta de las solapas: con los brazos adelantados se hundían en él hasta 2,7 mm y asomaban agujeros."""
+    c = bpy.data.objects['Coat']; bv = BVHTree.FromPolygons(coords(c).tolist(), tris(c).tolist())
+    for k in ('Collar_Lapels', 'Collar_Fur_Locks'):
+        ob = bpy.data.objects[k]; q = coords(ob).astype(float); f = (1 - sstep(1.475, 1.530, q[:, 2])) * (q[:, 1] < 0.02)
+        for i in np.where(f > 0)[0]: q[i] += np.array(bv.find_nearest(q[i])[1]) * depth * f[i]
+        ob.data.vertices.foreach_set('co', q.astype(np.float32).ravel()); ob.data.update()
+
+def neck_weights(P):
+    """Cabeza rígida por encima de la línea barbilla-nuca; por debajo, el cuello se reparte hasta el pecho."""
+    d = (P[:, 2] - (1.580 + (P[:, 1] + 0.098) * 0.55)) / 1.14; h = sstep(-0.034, 0.008, d); c = 1 - sstep(1.492, 1.548, P[:, 2] - 0.25 * (P[:, 1] + 0.02)); W = np.zeros((len(P), len(BONES)))
+    W[:, IX['Head']] = h; W[:, IX['UpperChest']] = (1 - h) * c; W[:, IX['Neck']] = (1 - h) * (1 - c); return W
+
 def skirt_weights(ob):
     """Arriba, la cadera; hacia abajo, los tres huesos de su cadena (en el panel trasero, dos cadenas mezcladas por ángulo)."""
     P = CO[ob.name]; s = 1 if ob.name.endswith('L') else -1; L = 'Left' if s > 0 else 'Right'; W = np.zeros((len(P), len(BONES)))
@@ -234,19 +272,20 @@ def weights(rig):
             W[:, a] *= sstep(0.02, 0.13, np.abs(P[:, 0]))[:, None]                          # los brazos no tiran del centro del pecho ni de la espalda
         if k == 'Trousers':
             f = sstep(0.99, 1.04, P[:, 2]); W = W * (1 - f)[:, None]; W[:, IX['Hips']] += f
-        if k == 'Turtleneck': W = move(only(W, ['UpperChest', 'Neck', 'LeftShoulder', 'RightShoulder']), ['Neck'], 'Head', 0.4 * sstep(1.555, 1.60, P[:, 2]))      # el borde sigue un poco a la cabeza (sin nada pegado, Unity no la detecta)
+        if k == 'Turtleneck': W = neck_weights(P)
         WT[k] = smooth(O[k], norm(W), it)
     for k in skirts_: WT[k] = skirt_weights(O[k])
     # --- borrego: con el pecho y los hombros, nunca con el brazo
     coat = Host(['Coat'])
     for k in ('Collar_Fur', 'Collar_Lapels'):
-        W = coat.sample(CO[k])
+        W = coat.sample(CO[k]); W0 = W.copy(); low = (1 - sstep(1.43, 1.50, CO[k][:, 2]))[:, None]      # la punta de la solapa, pegada al abrigo: si no, se hunde en él al adelantar los brazos
         for L in ('Left', 'Right'): W = move(W, [L + 'UpperArm', L + 'LowerArm'], L + 'Shoulder')
         f = np.clip(np.abs(CO[k][:, 0]) / 0.16, 0, 1) * 0.6
         for L in ('Left', 'Right'): W = move(W, [L + 'Shoulder'], 'UpperChest', 1 - f)
-        WT[k] = smooth(O[k], norm(W), 25)
+        WT[k] = smooth(O[k], norm(smooth(O[k], norm(W), 15) * (1 - low) + W0 * low), 6)
     WT['Collar_Fur_Locks'] = per_island(O['Collar_Fur_Locks'], Host(['Collar_Fur', 'Collar_Lapels']).sample(CO['Collar_Fur_Locks']))
     WT['Coat_Bib'] = coat.sample(CO['Coat_Bib'])
+    WT['Pilot_Head'] = neck_weights(CO['Pilot_Head']); WT['Pilot_Eyes'] = one(len(CO['Pilot_Eyes']), 'Head')
     # --- cinturón y bolsas: cadera; las que cuelgan del faldón, con él
     for k in ('Belt', 'Belt_Iron', 'Gauge_Face', 'Gauge_Glass', 'Gauge_Needle'): WT[k] = one(len(CO[k]), 'Hips')
     skirts = Host(skirts_); l = islands(O['Pouches']); W = one(len(l), 'Hips')

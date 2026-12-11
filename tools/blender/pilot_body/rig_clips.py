@@ -115,16 +115,18 @@ def slide(rig):
         common.info('%s: el pie resbala como mucho %.1f mm por fotograma' % (name, max(worst) * 1000))
 
 # ----------------------------------------------------------------------------------------------- vídeos de revisión
-def helmet(rig):
-    """Casco aprobado (pilot_helmet.blend), colgado del hueso de la cabeza; solo para los renders."""
+def helmet(rig, liner=False):
+    """Casco aprobado (pilot_helmet.blend), colgado de su hueso."""
     f = os.path.join(common.PROYECTOS, 'pilot_helmet.blend')
     if not os.path.exists(f): return []
     with bpy.data.libraries.load(f) as (a, b): b.collections = ['Pilot_Helmet']
     col = b.collections[0]; bpy.context.scene.collection.children.link(col); obs = list(col.all_objects); root = next(o for o in obs if o.name.startswith('Pilot_Helmet') and o.type == 'EMPTY')
-    root.parent = rig; root.parent_type = 'BONE'; root.parent_bone = 'Helmet'; bpy.context.view_layer.update(); root.matrix_world = Matrix.Translation(REST['Helmet'][1])
-    dg = bpy.context.evaluated_depsgraph_get()                                               # con los modificadores aplicados y sin el forro: si no, cada fotograma tarda 4 s
+    root.parent = rig; root.parent_type = 'BONE'; root.parent_bone = 'Helmet'
+    b = rig.data.bones['Helmet']; root.matrix_parent_inverse = Matrix(); root.matrix_basis = (b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted() @ Matrix.Translation(REST['Helmet'][1])
+    bpy.context.view_layer.update()                                                          # respecto al hueso en reposo: con matrix_world dependía de la postura del momento y el casco quedaba atrás
+    dg = bpy.context.evaluated_depsgraph_get()                                               # con los modificadores aplicados (si no, cada fotograma tarda 4 s)
     for o in [o for o in obs if o.type == 'MESH']:
-        if o.name.startswith('Liner'): obs.remove(o); bpy.data.objects.remove(o); continue
+        if o.name.startswith('Liner') and not liner: obs.remove(o); bpy.data.objects.remove(o); continue
         if o.modifiers: me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = me
     return obs
 
@@ -140,7 +142,7 @@ def floor(name):
     me.from_pydata(vs, [], fs); o = bpy.data.objects.new('Prop_Floor', me); m = bpy.data.materials.new('Prop_Floor'); m.diffuse_color = (0.22, 0.23, 0.25, 1); me.materials.append(m)
     bpy.context.scene.collection.objects.link(o); return o
 
-def video(rig, name, view, loops, res=(720, 900)):
+def video(rig, name, view, loops, tag='', res=(720, 900)):
     sc = bpy.context.scene; P.stage(); sc.display.render_aa = '5'; sc.display.shading.show_cavity = False; loc, target = P.VIEWS[view]; cam = common.camara('cam_rig'); cam.data.lens = 50
     cam.location = V(loc); cam.rotation_euler = (V(target) - V(loc)).to_track_quat('-Z', 'Y').to_euler(); play(rig, name); n = CLIPS[name][0]
     fl = floor(name) if name != 'ride' else None; pr = P.props() if name == 'ride' else []; d = common.carpeta(OUT, 'video'); fr = []
@@ -149,7 +151,7 @@ def video(rig, name, view, loops, res=(720, 900)):
     for i in range(0, n, step):
         sc.frame_set(i % n)
         if fl: fl.location.y = (i * SPEED.get(name, 0) / FPS) % stripes(name)
-        p = os.path.join(d, '%s_%s_%03d.png' % (name, view, i)); sc.render.filepath = p; bpy.ops.render.render(write_still=True); fr += [p] * step
+        p = os.path.join(d, '%s_%s%s_%03d.png' % (name, view, tag, i)); sc.render.filepath = p; bpy.ops.render.render(write_still=True); fr += [p] * step
     for o in pr + ([fl] if fl else []): bpy.data.objects.remove(o)
     return fr * loops
 
