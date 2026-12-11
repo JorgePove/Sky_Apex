@@ -1273,6 +1273,8 @@ Modelo nuevo del jugador, hecho por código en Blender; va al juego de Unity, no
 
 Límites del giro de cabeza con el casco puesto (`LOOK` en `rig_poses.py`): 42° a cada lado subiendo la barbilla hasta 17°, 35° hacia arriba y 8° hacia abajo respecto al pecho. Más allá, la boquilla se clava en las solapas.
 
+En Unity desde el 11-dic (cs:153): el paquete importado en `Assets/SkyApex/…/Riders/Pilot/` y un modo de prueba, «Prueba Piloto» (el piloto a pie junto al Tyrant en una sala como la Guarida: WASD, Shift para correr, C para 1.ª/3.ª persona, R para la visera). Cómo está hecho, en el `CLAUDE.md` del proyecto de Unity, sección «Piloto y Prueba Piloto». Pendiente: física de las mangueras, montarlo en la silla del Tyrant y la 1.ª persona en vuelo desde dentro del casco.
+
 ## 9. Lecciones y errores resueltos
 
 - (v38) La cámara del juego va colgada del dragón (`dragon.add(camera)`): para distancias en el mundo, `camera.getWorldPosition`, no `camera.position`.
