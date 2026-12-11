@@ -180,6 +180,16 @@ def body_weights(rig):
         f = sstep(1.08, 1.42, CO['Body_Base'][tor, 2]); W[tor, IX[L + 'UpperArm']] *= f; W[tor, IX[L + 'LowerArm']] *= f * 0.4; W[tor, IX[L + 'Hand']] = 0
     return smooth(ob, norm(W), 6)
 
+def tuck(depth=0.024):
+    """Hunde el costado del muslo, siempre tapado por el faldón: sentado, el pantalón y su correa lo atravesaban junto a la bolsa."""
+    for k in ('Trousers', 'Straps', 'Body_Base'):
+        ob = bpy.data.objects[k]
+        n = len(ob.data.vertices); q = np.empty(n * 3, np.float32); ob.data.vertices.foreach_get('co', q); q = q.reshape(-1, 3).astype(float)
+        hip = np.degrees(np.arctan2(q[:, 1], np.abs(q[:, 0]))); f = sstep(-58, -40, hip) * (1 - sstep(-6, 14, hip)) * sstep(0.71, 0.79, q[:, 2]) * (1 - sstep(0.87, 0.95, q[:, 2]))
+        s = np.where(q[:, 0] > 0, 1.0, -1.0); c = np.stack([s * 0.105, np.full(n, -0.005)], 1); d = c - q[:, :2]; r = np.linalg.norm(d, axis=1) + 1e-9      # hacia el eje del muslo
+        f *= sstep(0.05, 0.08, r); q[:, :2] += d / r[:, None] * (depth * f)[:, None]; ob.data.vertices.foreach_set('co', q.astype(np.float32).ravel()); ob.data.update()
+        if f.any(): common.info('hundido bajo el faldón: %-14s %4d vértices' % (k, (f > 0.01).sum()))
+
 def skirt_weights(ob):
     """Arriba, la cadera; hacia abajo, los tres huesos de su cadena (en el panel trasero, dos cadenas mezcladas por ángulo)."""
     P = CO[ob.name]; s = 1 if ob.name.endswith('L') else -1; L = 'Left' if s > 0 else 'Right'; W = np.zeros((len(P), len(BONES)))
@@ -255,7 +265,7 @@ def weights(rig):
                 if k.startswith('Glove'): b = nearest_bone(c, [L + 'Hand'] + [L + f + q for f in FINGER for q in PH])
                 elif c[2] > 1.24: b = L + 'UpperArm'
                 elif c[2] > 0.85: b = L + 'LowerArm'
-                elif c[2] > 0.5: b = L + 'KneePlate'                                           # rodillera y sus discos laterales
+                elif c[2] > 0.5: b = L + ('UpperLeg' if abs(c[0]) > 0.2 else 'KneePlate')      # la rodillera; sus discos laterales, en el eje, van con el muslo
                 elif c[2] > 0.2: b = L + 'LowerLeg'
                 else: b = L + 'Toes'
                 W[m, IX[b]] = 1

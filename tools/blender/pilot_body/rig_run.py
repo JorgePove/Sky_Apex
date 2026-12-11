@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.di
 import common, rig_body as R, rig_poses as P, rig_clips as C
 
 bpy.ops.wm.open_mainfile(filepath=R.SRC)
+R.tuck()
 for o in bpy.data.objects:
     if o.name.startswith('Coat_Skirt'): R.prep(o)
 R.build_rest(); rig = R.build_armature(); R.BONES.extend(R.REST); R.IX.update({b: i for i, b in enumerate(R.BONES)})

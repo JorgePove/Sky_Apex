@@ -41,17 +41,20 @@ class Pose:
             if at is not None and b in last and last[b].dot(q) < 0: q.negate()
             last[b] = q.copy(); pb.rotation_quaternion = q
             if b == 'Hips': pb.location = B.transposed() @ self.hips
-            if b.endswith('SkirtFront1'): pb.location = B.transposed() @ self.T.get(b, V((0, 0, 0)))
+            if b.endswith(MOVES): pb.location = B.transposed() @ self.T.get(b, V((0, 0, 0)))
             if at is not None:
                 pb.keyframe_insert('rotation_quaternion', frame=at)
-                if b == 'Hips' or b.endswith('SkirtFront1'): pb.keyframe_insert('location', frame=at)
+                if b == 'Hips' or b.endswith(MOVES): pb.keyframe_insert('location', frame=at)
 
+MOVES = ('SkirtFront1', 'KneePlate')                                                         # huesos que, además de girar, se desplazan
+KNEE_IN = ((0, 10, 40, 70, 130), (0, 0.002, 0.023, 0.031, 0.055))                            # grados de rodilla → metros que se hunde la rodillera (al doblarse, la rodilla se aplana)
 def follow(P):
-    """Lo que se mueve solo: las rodilleras giran la mitad que la rodilla, y los faldones se apartan del muslo y caen por su
+    """Lo que se mueve solo: las rodilleras giran la mitad que la rodilla y se pegan a ella, y los faldones se apartan del muslo y caen por su
     peso (en el juego lo hará un componente de Unity con las mismas cuentas)."""
     P.solve(); up, X = V((0, 0, 1)), V((1, 0, 0)); I = Matrix.Identity(3).to_quaternion()
     for s, L in SIDES:
-        P.L[L + 'KneePlate'] = I.slerp(P.L.get(L + 'LowerLeg', Matrix.Identity(3)).to_quaternion(), 0.5).to_matrix()
+        q = P.L.get(L + 'LowerLeg', Matrix.Identity(3)).to_quaternion(); k = REST[L + 'KneePlate']; P.L[L + 'KneePlate'] = I.slerp(q, 0.5).to_matrix()
+        P.T[L + 'KneePlate'] = P.L[L + 'KneePlate'] @ (k[1] - k[2]).normalized() * float(np.interp(np.degrees(q.angle), *KNEE_IN))
         r = REST[L + 'UpperLeg']; d0 = (r[2] - r[1]).normalized(); H = P.D['Hips']; d = (H.transposed() @ P.D[L + 'UpperLeg'] @ d0).normalized()
         sw = d0.rotation_difference(d); fwd = max(0.0, d0.y - d.y); back = max(0.0, d.y - d0.y); f, b = min(1, fwd / 0.25), min(1, back / 0.15)
         pitch = np.degrees(np.arctan2(-d.y, -d.z) - np.arctan2(-d0.y, -d0.z)); out = max(0.0, np.degrees(np.arcsin(np.clip(d.x * s, -1, 1)) - np.arcsin(d0.x * s)))
