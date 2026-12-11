@@ -93,6 +93,16 @@ def swing_arm(P, s, L, fwd, side, elbow):
     """Brazo suelto: fwd = hacia delante, side = separa del cuerpo (desde los brazos en A), elbow = dobla."""
     P.rot(L + 'UpperArm', (0, 1, 0), -s * side).rot(L + 'UpperArm', (1, 0, 0), -fwd); P.bend(L + 'LowerArm', elbow)
 
+LOOK = dict(yaw=42, up=35, down=-8)                                                         # hasta dónde gira la cabeza respecto al pecho sin que el casco se clave en las solapas
+def look(P, yaw, pitch, twist=0):
+    """Mira hacia yaw (+ = su izquierda) y pitch (+ = arriba), en grados y respecto al horizonte: el cuello hace algo menos de la mitad y la cabeza
+    el resto. Al girar mucho sube un poco la barbilla, para que la boquilla del casco pase por encima de la solapa. twist = lo que gira el pecho."""
+    for b, k in (('Spine', 0.3), ('Chest', 0.4), ('UpperChest', 0.3)): P.rot(b, (0, 0, 1), twist * k)
+    P.solve(); C = P.D['UpperChest']; lean = -np.degrees(np.arcsin((C @ V((0, -1, 0))).z)); yaw = float(np.clip(yaw, -LOOK['yaw'], LOOK['yaw']))      # con el pecho inclinado hacia delante hay más sitio debajo
+    pitch = min(max(pitch + lean, float(np.interp(abs(yaw), (25, 35, 42), (LOOK['down'], 7, 17)))), LOOK['up']) - lean
+    T = Matrix.Rotation(rad(yaw + twist), 3, 'Z') @ Matrix.Rotation(rad(-pitch), 3, 'X')
+    P.set_global('Neck', C.to_quaternion().slerp(T.to_quaternion(), 0.45).to_matrix()); P.set_global('Head', T); return P.solve()
+
 # ----------------------------------------------------------------------------------------------- sentado
 BAR = {'y': -0.47, 'z': 1.10, 'half': 0.25}                                                # manillar provisional (la cadera, a 0,955)
 STIRRUP = (0.330, -0.130, 0.470)                                                           # tobillo
@@ -144,7 +154,7 @@ def props():
     for s in (1, -1): out.append(add(mo.primitive_cube_add, 'Prop_Stirrup', (0.25, 0.25, 0.27), size=1, location=(s * (STIRRUP[0] + 0.045), STIRRUP[1] - 0.115, STIRRUP[2] - 0.110))); out[-1].scale = (0.13, 0.05, 0.016)
     return out
 
-VIEWS = {'front': ((0.0, -3.6, 1.05), (0, 0, 0.93)), 'side': ((3.6, 0, 1.05), (0, 0, 0.93)), 'back': ((-1.6, 3.2, 1.25), (0, 0, 0.93)), 'q34': ((1.9, -2.9, 1.45), (0, 0, 0.93)),
+VIEWS = {'bust': ((0.85, -1.75, 1.72), (0, -0.03, 1.50)), 'front': ((0.0, -3.6, 1.05), (0, 0, 0.93)), 'side': ((3.6, 0, 1.05), (0, 0, 0.93)), 'back': ((-1.6, 3.2, 1.25), (0, 0, 0.93)), 'q34': ((1.9, -2.9, 1.45), (0, 0, 0.93)),
          'q34r': ((-1.9, -2.9, 1.45), (0, 0, 0.93)), 'hands': ((0.55, -1.15, 1.45), (0.12, -0.42, 1.08)), 'hand_l': ((1.0, -0.75, 0.95), (0.43, -0.1, 0.9)), 'knee': ((1.1, -1.5, 0.95), (0.2, -0.2, 0.62)),
          'shoulder': ((0.9, -0.95, 1.65), (0.15, -0.05, 1.35)), 'waist': ((0.5, -1.7, 1.25), (0, -0.1, 0.98)), 'fp': ((0, -0.09, 1.69), (0, -0.48, 1.03)),
          'back_c': ((0.5, 1.7, 1.45), (0, 0.05, 1.25)), 'knee_s': ((1.5, -0.35, 0.75), (0.2, -0.25, 0.65)), 'hip_s': ((1.6, -0.3, 1.15), (0.1, -0.1, 0.92)), 'seam': ((0.12, 1.0, 1.50), (0.0, 0.1, 1.36)), 'boot': ((1.0, -0.95, 0.62), (0.31, -0.20, 0.42)), 'grip': ((0.75, -0.95, 1.30), (0.27, -0.42, 1.10)), 'grip_u': ((0.45, -1.05, 0.95), (0.25, -0.45, 1.08)), 'arm_s': ((1.45, -0.5, 1.35), (0.25, -0.15, 1.25))}

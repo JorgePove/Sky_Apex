@@ -85,7 +85,14 @@ def ride(t):
             q.rot('%sSkirt%s2' % (L, c), (1, 0, 0), k * (3 + 3 * sin(3 * w + s))).rot('%sSkirt%s3' % (L, c), (1, 0, 0), k * (4 + 5 * sin(3 * w + s - 1.1)))
     return q.solve()
 
-CLIPS = {'idle': (90, idle), 'walk': (GAIT['walk']['n'], lambda t: gait('walk', t)), 'run': (GAIT['run']['n'], lambda t: gait('run', t)), 'ride': (90, ride)}
+LOOKS = ((0, (0, 0)), (0.05, (0, 0)), (0.17, (1, 8)), (0.30, (1, 8)), (0.46, (-1, 8)), (0.59, (-1, 8)), (0.70, (0, 30)), (0.78, (0, 30)), (0.89, (0, -25)), (0.94, (0, -25)), (1, (0, 0)))
+def looking(base, t, twist):
+    """El clip base, mirando a un lado, al otro, arriba y abajo."""
+    i = next(k for k in range(len(LOOKS) - 1) if t <= LOOKS[k + 1][0]); (a, p), (b, q) = LOOKS[i], LOOKS[i + 1]; u = ss(a, b, t); y, x = (lerp(p[k], q[k], u) for k in (0, 1))
+    return P.look(base((t * 2) % 1.0), y * P.LOOK['yaw'], x, y * twist)
+
+CLIPS = {'idle': (90, idle), 'walk': (GAIT['walk']['n'], lambda t: gait('walk', t)), 'run': (GAIT['run']['n'], lambda t: gait('run', t)), 'ride': (90, ride),
+         'idle_look': (180, lambda t: looking(idle, t, 14)), 'ride_look': (180, lambda t: looking(ride, t, 0))}
 def make(rig):
     """Una acción por clip, guardada en su pista de la NLA (así la exporta el FBX)."""
     ad = rig.animation_data_create(); bpy.context.scene.render.fps = FPS
@@ -115,20 +122,15 @@ def slide(rig):
         common.info('%s: el pie resbala como mucho %.1f mm por fotograma' % (name, max(worst) * 1000))
 
 # ----------------------------------------------------------------------------------------------- vídeos de revisión
-def helmet(rig, liner=False):
-    """Casco aprobado (pilot_helmet.blend), colgado de su hueso."""
-    f = os.path.join(common.PROYECTOS, 'pilot_helmet.blend')
+def helmet(rig):
+    """Casco horneado (pilot_helmet_baked.blend), colgado de su hueso."""
+    f = os.path.join(common.PROYECTOS, 'pilot_helmet_baked.blend')
     if not os.path.exists(f): return []
     with bpy.data.libraries.load(f) as (a, b): b.collections = ['Pilot_Helmet']
     col = b.collections[0]; bpy.context.scene.collection.children.link(col); obs = list(col.all_objects); root = next(o for o in obs if o.name.startswith('Pilot_Helmet') and o.type == 'EMPTY')
     root.parent = rig; root.parent_type = 'BONE'; root.parent_bone = 'Helmet'
     b = rig.data.bones['Helmet']; root.matrix_parent_inverse = Matrix(); root.matrix_basis = (b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted() @ Matrix.Translation(REST['Helmet'][1])
-    bpy.context.view_layer.update()                                                          # respecto al hueso en reposo: con matrix_world dependía de la postura del momento y el casco quedaba atrás
-    dg = bpy.context.evaluated_depsgraph_get()                                               # con los modificadores aplicados (si no, cada fotograma tarda 4 s)
-    for o in [o for o in obs if o.type == 'MESH']:
-        if o.name.startswith('Liner') and not liner: obs.remove(o); bpy.data.objects.remove(o); continue
-        if o.modifiers: me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = me
-    return obs
+    bpy.context.view_layer.update(); return obs                                              # respecto al hueso en reposo: con matrix_world dependía de la postura del momento y el casco quedaba atrás
 
 def stripes(name):
     """Distancia entre rayas: cabe un número justo en cada vuelta, para que el vídeo también haga bucle."""
@@ -145,7 +147,7 @@ def floor(name):
 def video(rig, name, view, loops, tag='', res=(720, 900)):
     sc = bpy.context.scene; P.stage(); sc.display.render_aa = '5'; sc.display.shading.show_cavity = False; loc, target = P.VIEWS[view]; cam = common.camara('cam_rig'); cam.data.lens = 50
     cam.location = V(loc); cam.rotation_euler = (V(target) - V(loc)).to_track_quat('-Z', 'Y').to_euler(); play(rig, name); n = CLIPS[name][0]
-    fl = floor(name) if name != 'ride' else None; pr = P.props() if name == 'ride' else []; d = common.carpeta(OUT, 'video'); fr = []
+    fl = floor(name) if not name.startswith('ride') else None; pr = P.props() if name.startswith('ride') else []; d = common.carpeta(OUT, 'video'); fr = []
     sc.render.resolution_x, sc.render.resolution_y = res; sc.render.image_settings.file_format = 'PNG'
     step = 2 if n > 60 else 1                                                                # los clips lentos, a 15 fps
     for i in range(0, n, step):
@@ -166,7 +168,7 @@ def movie(fr, out):
 
 def strip(rig, name, view, k=6, res=(420, 620)):
     """Hoja con k momentos del clip, para revisarlo de un vistazo."""
-    sc = bpy.context.scene; P.stage(); play(rig, name); n = CLIPS[name][0]; fl = floor(name) if name != 'ride' else None; pr = P.props() if name == 'ride' else []; ps = []
+    sc = bpy.context.scene; P.stage(); play(rig, name); n = CLIPS[name][0]; fl = floor(name) if not name.startswith('ride') else None; pr = P.props() if name.startswith('ride') else []; ps = []
     for i in range(k):
         f = int(round(i * n / k)); sc.frame_set(f)
         if fl: fl.location.y = (f * SPEED.get(name, 0) / FPS) % stripes(name)

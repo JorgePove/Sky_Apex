@@ -1,6 +1,7 @@
 """Cuerpo del piloto para Unity: UV por grupos de textura, horneado de mapas PBR y materiales con esas imágenes.
 
 Uso:  node tools/blender/run.mjs tools/blender/pilot_body/bake_body.py [-- --res 4096] [--samples 16] [--only Coat,Gear] [--radd 0.12]
+      [--patch]  solo el arreglo de la manga izquierda, sobre las texturas que ya haya
       [--nobake]  solo UV y materiales con las imágenes que ya haya en disco
       [--shots neck,q34,...]  vistas de revisión con los materiales horneados (baked_shots.png)
       [--compare]  con --shots, cada vista también con los materiales procedurales (procedural | horneado)
@@ -83,7 +84,8 @@ def unwrap(objs):
     for ob in objs:                                                       # un solo mapa UV (algunas piezas traían otro)
         uvl = [u.name for u in ob.data.uv_layers]
         if len(uvl) > 1: common.info('  %s tenía %d mapas UV' % (ob.name, len(uvl)))
-        for n in uvl: ob.data.uv_layers.remove(ob.data.uv_layers[n])
+        for n in uvl:
+            if n != 'UVSrc': ob.data.uv_layers.remove(ob.data.uv_layers[n])   # UVSrc: la que usa un material procedural (casco)
         u = ob.data.uv_layers.new(name='UVMap'); u.active = u.active_render = True
     edit_mode(objs)
     bpy.ops.uv.smart_project(angle_limit=rad(60), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
@@ -297,6 +299,29 @@ def tidy_file():
             sp.shading.color_type = 'TEXTURE'; sp.shading.type = 'MATERIAL'
     bpy.ops.object.select_all(action='DESELECT')
 
+def patch_sleeve():
+    """Manga izquierda, por encima del codo: unas caras salían horneadas como si estuvieran tapadas (manchas oscuras con aristas). Se copia
+    ese trozo de la manga derecha, que es simétrica y está limpia, fundiendo el borde."""
+    from mathutils import Vector as V
+    from mathutils.bvhtree import BVHTree
+    me = bpy.data.objects['Coat'].data; me.calc_loop_triangles(); co = np.array([v.co[:] for v in me.vertices]); uv = np.array([l.uv[:] for l in me.uv_layers.active.data]); T = me.loop_triangles
+    tv = np.array([t.vertices[:] for t in T]); tl = np.array([t.loops[:] for t in T]); bv = BVHTree.FromPolygons(co.tolist(), tv.tolist()); C, R3 = np.array((0.305, -0.06, 1.238)), np.array((0.075, 0.060, 0.062)); P, X, Y = [], [], []
+    for i in np.where((np.abs((co[tv].mean(1) - C) / R3) < 1.2).all(1))[0]:
+        u = uv[tl[i]] * RES; M = np.array([u[0] - u[2], u[1] - u[2]]).T
+        if abs(np.linalg.det(M)) < 1e-6: continue
+        lo, hi = np.floor(u.min(0) - 2).astype(int), np.ceil(u.max(0) + 2).astype(int); x, y = (a.ravel() for a in np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1)))
+        b = np.linalg.solve(M, (np.stack([x + .5, y + .5], 1) - u[2]).T).T; b = np.concatenate([b, 1 - b.sum(1, keepdims=True)], 1); h = 1.5 / max(1.0, np.sqrt(abs(np.linalg.det(M)))); k = (b > -h).all(1)      # 1,5 píxeles más allá del borde
+        P.append(b[k] @ co[tv[i]]); X.append(x[k]); Y.append(y[k])
+    P, X, Y = np.concatenate(P), np.concatenate(X), np.concatenate(Y); w = np.clip((1 - np.sqrt((((P - C) / R3) ** 2).sum(1))) / 0.18, 0, 1); k = w > 0; P, X, Y, w = P[k], X[k], Y[k], w[k]; q = np.empty((len(P), 2))
+    for n, p in enumerate(P):
+        loc, _, i, _ = bv.find_nearest(V((-p[0], p[1], p[2]))); a, b, c = co[tv[i]]; n0 = np.cross(b - a, c - a); d = (n0 @ n0); l = np.array(loc); g = np.array([np.cross(c - b, l - b) @ n0, np.cross(a - c, l - c) @ n0, np.cross(b - a, l - a) @ n0]) / d; q[n] = g @ uv[tl[i]]
+    qx, qy = np.clip((q * RES).astype(int), 0, RES - 1).T
+    for kind, ch in (('BaseColor', (0, 1, 2)), ('Roughness', (0, 1, 2)), ('MetallicSmoothness', (3,))):
+        f = os.path.join(TEXDIR, 'Coat_%s.png' % kind); im = bpy.data.images.load(f); im.colorspace_settings.name = 'Non-Color' if kind != 'BaseColor' else 'sRGB'; a = np.empty(RES * RES * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(RES, RES, 4); s = a[qy, qx].copy()
+        for c in ch: a[Y, X, c] = a[Y, X, c] * (1 - w) + s[:, c] * w
+        im.pixels.foreach_set(a.ravel()); save_img(im, f); bpy.data.images.remove(im)
+    common.ok('manga izquierda: %d téxeles copiados de la derecha' % len(P))
+
 SHOTS = {
     'front': ((0.0, -4.2, 1.0), (0.0, 0.0, 0.95), 50), 'q34': ((1.6, -2.4, 1.4), (0.0, 0.0, 0.95), 50),
     'neck': ((0.35, -0.9, 1.65), (0.0, 0.0, 1.45), 60), 'belt': ((0.25, -1.0, 1.1), (0.0, 0.0, 1.0), 55),
@@ -316,6 +341,7 @@ def shot(name, loc, target, lens, pre='b'):
 
 # ------------------------------------------------------------------------------------------------------------ principal
 def main():
+    if arg('--patch'): bpy.ops.wm.open_mainfile(filepath=OUT_BLEND); return patch_sleeve()                  # solo el arreglo de la manga, sobre las texturas que ya hay
     bpy.ops.wm.open_mainfile(filepath=BLEND); check_source()
     sh = arg('--shots'); sh = sh.split(',') if sh and sh is not True else []
     RS = int(arg('--rsamples', 48))
@@ -331,6 +357,7 @@ def main():
         if not arg('--nobake'): bake_set(name, objs)
         bm = baked_material(name)
         for ob in objs: single_slot(ob, bm)
+    if not arg('--nobake') and (not only or 'Coat' in str(only)): patch_sleeve()
     tidy_file(); vis = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render]
     common.info('triángulos: %d; con modificadores sin aplicar: %s' % (common.triangulos(vis), [o.name for o in vis if o.modifiers]))
     bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND, compress=True); common.ok('guardado ' + OUT_BLEND)

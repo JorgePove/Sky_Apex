@@ -223,6 +223,13 @@ def lapel_lift(depth=0.0042):
         for i in np.where(f > 0)[0]: q[i] += np.array(bv.find_nearest(q[i])[1]) * depth * f[i]
         ob.data.vertices.foreach_set('co', q.astype(np.float32).ravel()); ob.data.update()
 
+def fur_dent(depth=0.011):
+    """El borrego, aplastado por los lados donde pasan las mangueras del casco, para que no lo atraviesen al girar la cabeza."""
+    for k in ('Collar_Fur', 'Collar_Fur_Locks'):
+        ob = bpy.data.objects[k]; q = coords(ob).astype(float); x, y = np.abs(q[:, 0]), q[:, 1] + 0.015; r = np.hypot(x, y); a = np.degrees(np.arctan2(-y, x))
+        f = sstep(0.085, 0.115, r) * (1 - sstep(0.165, 0.195, r)) * sstep(-40, -5, a) * (1 - sstep(62, 85, a)) * sstep(1.515, 1.575, q[:, 2]); q[:, 2] -= depth * f
+        ob.data.vertices.foreach_set('co', q.astype(np.float32).ravel()); ob.data.update()
+
 def neck_weights(P):
     """Cabeza rígida por encima de la línea barbilla-nuca; por debajo, el cuello se reparte hasta el pecho."""
     d = (P[:, 2] - (1.580 + (P[:, 1] + 0.098) * 0.55)) / 1.14; h = sstep(-0.034, 0.008, d); c = 1 - sstep(1.492, 1.548, P[:, 2] - 0.25 * (P[:, 1] + 0.02)); W = np.zeros((len(P), len(BONES)))

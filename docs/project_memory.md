@@ -1264,6 +1264,15 @@ Scripts en `tools/blender/tyrant/`: `01_analyze.py` (materiales, UV por casilla 
 #### Enemigos de la v29 (30-oct-2026)
 Scripts en `tools/blender/enemies/` (ver 7c, «v29»): analizar, preparar (los seis modelos de Jorge), el soldado y el hechicero desde cero y sondear (rayos para montar las torretas y medir el cuerpo de la sierpe). Lo aprendido: los GLB de Sketchfab traen piezas que no se ven (planos de rayos, mallas «invisible») y texturas de normales y rugosidad que el juego no usa (fuera: el barco pasó de 74 MB a 2,5 MB); `bpy.ops.object.convert(target='MESH')` aplica el esqueleto y deja la pose; el soldado salió con dos atributos de color (COLOR_0 blanco y el bueno en COLOR_1): el juego usa `color_1` si lo hay.
 
+#### Piloto del jugador (dic-2026, para Unity)
+Modelo nuevo del jugador, hecho por código en Blender; va al juego de Unity, no al web. Todo sale en la carpeta de proyectos de Blender (fuera del repo). Orden:
+1. `tools/blender/pilot_helmet/build_helmet.py` (casco) → `bake_helmet.py` (UV, mapas PBR a 4K, visera y tubos con huesos; ~45 min) → `pilot_helmet_baked.blend` y `pilot_helmet.fbx`.
+2. `tools/blender/pilot_body/build_body.py` (traje) → `bake_body.py` (~40 min) → `pilot_body_baked.blend`; `head_build.py` (cabeza).
+3. `tools/blender/pilot_body/rig_run.py -- --export` (esqueleto Humanoid, pesos y clips) → `pilot_body_rigged.blend`, `pilot_body.fbx` y `pilot_body_clips.fbx`. Clips: `idle`, `walk`, `run`, `ride`, `idle_look` y `ride_look` (mira a los lados, arriba y abajo).
+4. `node tools/unity/pilot_package/build.mjs` → `SkyApex_Pilot.unitypackage`, montado y comprobado en un proyecto de Unity temporal: prefab, materiales URP, avatar, controlador y Mesh LOD.
+
+Límites del giro de cabeza con el casco puesto (`LOOK` en `rig_poses.py`): 42° a cada lado subiendo la barbilla hasta 17°, 35° hacia arriba y 8° hacia abajo respecto al pecho. Más allá, la boquilla se clava en las solapas.
+
 ## 9. Lecciones y errores resueltos
 
 - (v38) La cámara del juego va colgada del dragón (`dragon.add(camera)`): para distancias en el mundo, `camera.getWorldPosition`, no `camera.position`.

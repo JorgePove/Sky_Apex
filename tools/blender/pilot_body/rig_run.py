@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.di
 import common, rig_body as R, rig_poses as P, rig_clips as C
 
 bpy.ops.wm.open_mainfile(filepath=R.SRC)
-R.load_head(); R.tuck(); R.neck_fit(); R.lapel_lift()
+R.load_head(); R.tuck(); R.neck_fit(); R.lapel_lift(); R.fur_dent()
 for o in bpy.data.objects:
     if o.name.startswith('Coat_Skirt'): R.prep(o)
 R.build_rest(); rig = R.build_armature(); R.BONES.extend(R.REST); R.IX.update({b: i for i, b in enumerate(R.BONES)})
@@ -33,7 +33,8 @@ def finish():
     """Deja el archivo listo para abrir: en reposo, con el esqueleto a la vista y sin restos de las pruebas."""
     rig.animation_data.action = None; P.Pose().apply(rig); bpy.context.scene.frame_set(0)
     for o in [o for o in bpy.data.objects if o.type in {'CAMERA', 'LIGHT'} or o.name.startswith('Prop_')]: bpy.data.objects.remove(o)
-    C.helmet(rig, liner=True); bpy.context.view_layer.update()                               # el casco puesto, en su colección (Pilot_Helmet): con el ojo se quita y se pone
+    for c in [c for c in bpy.data.collections if c.name.startswith('Pilot_Helmet')]: bpy.data.collections.remove(c)      # la que dejan vacía los vídeos
+    C.helmet(rig); bpy.context.view_layer.update()                               # el casco puesto, en su colección (Pilot_Helmet): con el ojo se quita y se pone
     b = bpy.data.objects['Body_Base']; b.hide_render = True; b.hide_set(True); bpy.data.orphans_purge(do_recursive=True)
     bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = rig; rig.select_set(True); sc = bpy.context.scene; sc.frame_start, sc.frame_end = 0, 90
 def fbx(path, obs, clips):

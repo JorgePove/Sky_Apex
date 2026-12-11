@@ -739,18 +739,22 @@ def build_pipes(M, root):
             k = pts.index(q); t = (pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]).normalized()
             br.cyl(basis(q, t), 0.0072, 0.0072, 0.010, 14)
         # bajo la orejera, hacia la manguera
-        pts = [V((sgn * 0.131, 0.036, -0.120)), V((sgn * 0.131, 0.034, -0.150))]
-        cp.add(*sweep_geom(pts, [V((sgn, 0, 0))] * 2, prof_circle(0.0052, 12)))
-        br.cyl(basis(V((sgn * 0.131, 0.034, -0.148)), V((0, 0, 1))), 0.0085, 0.0085, 0.012, 14)
+        # (en codo, hacia delante: si bajara recto, se clavaría en el cuello de borrego del abrigo)
+        pts = catmull([V((sgn * 0.131, 0.034, -0.116)), V((sgn * 0.131, 0.0335, -0.1245)), V((sgn * 0.1316, 0.0265, -0.1328)),
+                       V((sgn * 0.133, 0.015, -0.1355)), V((sgn * 0.1335, 0.008, -0.1355))], 8)
+        cp.add(*sweep_geom(pts, transport_ups(pts, V((sgn, 0, 0))), prof_circle(0.0052, 12)))
+        br.cyl(basis(V((sgn * 0.1335, 0.010, -0.1355)), V((0, 1, 0))), 0.0085, 0.0085, 0.012, 14)
     cp.obj('Pipes_Copper', M['copper'], root, smooth=True)
     br.obj('Pipes_Couplings', M['brass'], root, smooth=True)
+
+# recorrido de las mangueras, de la orejera a la boquilla: por encima del cuello del abrigo en todas las posturas del piloto
+HOSE = ((0.1335, 0.010, -0.1355), (0.139, -0.018, -0.137), (0.132, -0.056, -0.147), (0.106, -0.098, -0.168), (0.064, -0.134, -0.194), (0.024, -0.138, -0.204))
+def hose_points(sgn, per=32): return catmull([V((sgn * x, y, z)) for x, y, z in HOSE], per)
 
 def build_hoses(M, root):
     hp = Parts()
     for sgn in (1, -1):
-        ctrl = [V((sgn * 0.131, 0.034, -0.152)), V((sgn * 0.12, 0.012, -0.192)), V((sgn * 0.092, -0.045, -0.214)),
-                V((sgn * 0.052, -0.103, -0.216)), V((sgn * 0.024, -0.138, -0.204))]
-        pts = catmull(ctrl, 40)
+        pts = hose_points(sgn)
         d = [0.0]
         for i in range(1, len(pts)): d.append(d[-1] + (pts[i] - pts[i - 1]).length)
         sc = [1.0 + 0.16 * (0.5 + 0.5 * cos(2 * pi * s / 0.0055)) for s in d]
