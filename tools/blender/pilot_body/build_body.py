@@ -208,21 +208,23 @@ def build_coat(B, M):
     ss = ob.modifiers.new('Subdivision', 'SUBSURF'); ss.levels = ss.render_levels = 1
     return ob
 
-def drape_back(ob, z_belt=1.075):
-    """La espalda del abrigo cae recta desde los omóplatos hasta el cinturón (sin seguir la curva lumbar, que hacía chepa)."""
-    co, _ = mesh_arrays(ob); P = co.copy()
-    back = (co[:, 1] > 0.0) & (np.abs(co[:, 0]) < 0.21)
-    for i in np.where(back & (co[:, 2] > z_belt) & (co[:, 2] < 1.44))[0]:
-        x = co[i, 0]; col = back & (np.abs(co[:, 0] - x) < 0.012)
-        up = col & (co[:, 2] > 1.26) & (co[:, 2] < 1.46); lo = col & (np.abs(co[:, 2] - z_belt) < 0.02)
-        if not up.any() or not lo.any(): continue
-        k = np.where(up)[0][co[up, 1].argmax()]; zb, yb = co[k, 2], co[k, 1]; yl = co[lo, 1].max()
-        w = 1 - sstep(0.15, 0.21, abs(x)); yb_ = yb - 0.008                    # omóplatos algo más planos
-        bump = math.exp(-((co[i, 2] - zb) / 0.07) ** 2)
-        if co[i, 2] >= zb: P[i, 1] = co[i, 1] - 0.008 * bump * w; continue
-        t = (co[i, 2] - z_belt) / max(1e-3, zb - z_belt); target = lerp(max(yl + 0.004, yb_ - 0.024), yb_, t ** 0.9) - 0.0015
-        y0 = co[i, 1] - 0.008 * bump; P[i, 1] = co[i, 1] + (max(y0, target) - co[i, 1]) * w
-    ob.data.vertices.foreach_set('co', P.ravel()); ob.data.update()
+# perfil de la espalda del abrigo (z, y del punto más saliente de cada corte): casi vertical, del cuello al cinturón
+BACK = [(1.00, 0.165), (1.06, 0.167), (1.15, 0.169), (1.26, 0.172), (1.36, 0.174), (1.42, 0.172), (1.47, 0.165), (1.50, 0.156), (1.54, 0.135)]
+
+def drape_back(ob):
+    """La espalda del abrigo cae recta del cuello al cinturón: cada corte horizontal de la mitad trasera se escala en Y hasta
+    el perfil BACK (el cuerpo marcaba los omóplatos y la curva lumbar, y eso hacía chepa). Las mangas no se tocan."""
+    co, F = mesh_arrays(ob); bv = BVHTree.FromPolygons([V(p) for p in co], [list(f) for f in F])
+    zs = np.arange(1.00, 1.541, 0.01); top = []
+    for z in zs:
+        hs = [bv.ray_cast(V((x, 0.6, z)), V((0, -1, 0)), 0.6)[0] for x in np.linspace(-0.11, 0.11, 13)]
+        ys = [h.y for h in hs if h is not None and h.y > 0.03]; top.append(max(ys) if ys else np.nan)
+    top = np.array(top); ok = ~np.isnan(top); top = np.interp(zs, zs[ok], top[ok])
+    k = np.interp(zs, [b[0] for b in BACK], [b[1] for b in BACK]) / top
+    for _ in range(2): k[1:-1] = (k[:-2] + 2 * k[1:-1] + k[2:]) / 4
+    f = np.interp(co[:, 2], zs, k); w = np.array([1 - sstep(0.17, 0.23, abs(x)) for x in co[:, 0]])
+    m = co[:, 1] > 0; co[m, 1] *= 1 + (f[m] - 1) * w[m]
+    ob.data.vertices.foreach_set('co', co.ravel()); ob.data.update()
 
 def envelope_torso(ob, B, win=24.0):
     """Rellena los huecos del torso (entre pectorales, abdominales) con la envolvente de cada corte: el abrigo cae
@@ -374,20 +376,21 @@ def build_skirt(B, M, coat, trousers):
     R = np.zeros((NZ, NA)); prev = None
     for j in range(NZ):
         t = j / (NZ - 1); zr = lerp(zt, (zf + zbk) / 2, t)
-        sl = co[np.abs(co[:, 2] - zr) < 0.04]
+        sl = co[np.abs(co[:, 2] - zr) < 0.04]; win = rad(lerp(6, 16, sstep(0.0, 0.45, t)))
         if len(sl) == 0: sl = co[np.abs(co[:, 2] - zt) < 0.04]
         a = np.arctan2(sl[:, 0], -(sl[:, 1] - yc)) % (2 * pi); rr = np.hypot(sl[:, 0], sl[:, 1] - yc)
         r = np.full(NA, np.nan)
         for k in range(NA):
-            d = np.abs((a - ang[k] + pi) % (2 * pi) - pi); m = d < rad(16)
+            d = np.abs((a - ang[k] + pi) % (2 * pi) - pi); m = d < win
             if m.any(): r[k] = rr[m].max()
         good = ~np.isnan(r)
         r[~good] = np.interp(np.arange(NA)[~good], np.arange(NA)[good], r[good], period=NA)
-        r = circ_smooth(r, 4, 3)
+        r = circ_smooth(r, 4, 3) if t > 0.3 else np.maximum(circ_smooth(r, 2, 2), r - 0.002)
         if prev is not None: r = np.maximum(r, prev)
         prev = r.copy(); R[j] = r
     for j in range(NZ):
-        t = j / (NZ - 1); R[j] = R[j] + 0.008 + 0.038 * t ** 1.5 - 0.012 * t * (1 - np.cos(ang)) / 2 * (np.abs(np.sin(ang)) < 0.7)
+        t = j / (NZ - 1); R[j] = lerp(R[j], circ_smooth(R[j], 5, 4), sstep(0.0, 0.25, t))         # sin bandas verticales
+        R[j] = R[j] + lerp(0.004, 0.008, sstep(0.0, 0.2, t)) + 0.038 * t ** 1.5 - 0.012 * t * (1 - np.cos(ang)) / 2 * (np.abs(np.sin(ang)) < 0.7)
     def pt(theta, t, dr=0.0):
         th = theta % (2 * pi); jf = t * (NZ - 1); j0 = min(int(jf), NZ - 2); w = jf - j0
         r0 = np.interp(th, ang, R[j0], period=2 * pi); r1 = np.interp(th, ang, R[j0 + 1], period=2 * pi)
@@ -419,15 +422,21 @@ def build_collar(B, M, coat):
     phi = np.linspace(rad(42), rad(318), NP)
     c = neck_center(B, 1.53)
     rn_all = circ_smooth(ring_radii(B.bvh, c, 72), 3, 3)
-    cv = bvh_of(coat); verts = []
-    for k, f in enumerate(phi):
+    cv = bvh_of(coat); verts = []; ztops = None
+    def section(f):
         dirf = V((sin(f), -cos(f), 0)); front = ((1 + cos(f)) / 2) ** 1.6
         rn = float(np.interp(f, np.linspace(0, 2 * pi, 72, endpoint=False), rn_all, period=2 * pi))
         endk = min(1.0, min(f - rad(42), rad(318) - f) / rad(30))                 # se afina bajo las solapas
         A, Bh = lerp(0.047, 0.050, 1 - front) * lerp(0.7, 1, endk), lerp(0.030, 0.034, 1 - front) * lerp(0.6, 1, endk)
-        ctr = c + dirf * (rn + 0.013 + A * 0.9)
-        h = cv.ray_cast(V((ctr.x, ctr.y, 1.9)), V((0, 0, -1)), 1.0)                   # se apoya en el abrigo
-        ztop = h[0].z if h[0] is not None else 1.50
+        return dirf, front, A, Bh, c + dirf * (rn + 0.013 + A * 0.9)
+    hs = [cv.ray_cast(V((q.x, q.y, 1.9)), V((0, 0, -1)), 1.0)[0] for q in (section(f)[4] for f in phi)]     # se apoya en el abrigo
+    ztops = np.array([h.z if h is not None else 1.50 for h in hs])
+    back = np.clip((np.abs(np.degrees(phi)) - 100) / 30, 0, 1) * np.clip((260 - np.degrees(phi)) / 30, 0, 1)
+    zs_ = ztops.copy()                                                         # por detrás, sin los escalones del borde del abrigo
+    for _ in range(12): zs_[1:-1] = (zs_[:-2] + 2 * zs_[1:-1] + zs_[2:]) / 4
+    ztops = ztops * (1 - back) + zs_ * back
+    for k, f in enumerate(phi):
+        dirf, front, A, Bh, ctr = section(f); ztop = float(ztops[k])
         ctr.z = max(ztop + Bh * 0.55, 1.535 - 0.09 * front)
         tilt = rad(lerp(32, 55, front))                                            # el rollo cae hacia fuera
         ax = (dirf * cos(tilt) - V((0, 0, 1)) * sin(tilt)).normalized(); ay = (dirf * sin(tilt) + V((0, 0, 1)) * cos(tilt)).normalized()
@@ -568,7 +577,8 @@ def build_armour(B, M, L, coat, trousers, boots, gloves):
         R = np.array([[ray_r(cb, Pc, d, 0.08) for d in row] for row in dirs]); R = R * 0.3 + R.mean() * 0.7
         for _ in range(3): R = (np.roll(R, 1, 1) + R + np.roll(R, -1, 1)) / 3
         rows = [[Pc + d * (R[i, k] + 0.016) for k, d in enumerate(row)] for i, row in enumerate(dirs)]
-        smooth_p[sgn].add(*grid(rows, closed=True))
+        vs, fs = grid(rows, closed=True); n0 = len(rows[0]); vs.append(Pc + U * (R[0].mean() + 0.016))          # el polo, cerrado
+        fs += [(len(vs) - 1, (k + 1) % n0, k) for k in range(n0)]; smooth_p[sgn].add(vs, fs)
         rim = rows[-1] + [rows[-1][0]]; rn = [(p - Pc).normalized() for p in rim]; trim_line(rim, rn, 0.006, 0.003)
         for ph in (-62, 62):
             k = int(round((ph + 180) / 360 * NPh)) % NPh; p = rows[-2][k]; d = (p - Pc).normalized(); rivet(p + d * 0.0015, d, 0.0032)
@@ -1343,7 +1353,7 @@ def shot(name, loc, target, lens=50, res=(800, 800)):
 SHOTS = {
     'neck': ((0.35, -0.9, 1.65), (0.0, 0.0, 1.45), 60), 'shoulder': ((0.9, -0.6, 1.6), (0.2, 0.0, 1.35), 60),
     'q34': ((1.6, -2.4, 1.4), (0.0, 0.0, 0.95), 50), 'q34b': ((-1.5, 2.4, 1.4), (0.0, 0.0, 0.95), 50), 'arm_r': ((-1.05, -0.45, 1.25), (-0.36, -0.03, 1.10), 45), 'shin': ((0.32, -0.80, 0.45), (0.15, 0.0, 0.36), 60),
-    'legs': ((0.6, -1.4, 0.5), (0.0, 0.0, 0.45), 55), 'back_side': ((0.95, 0.30, 1.40), (0.0, 0.10, 1.30), 45), 'back_up': ((0.55, 1.15, 1.35), (0.05, 0.0, 1.18), 45),
+    'legs': ((0.6, -1.4, 0.5), (0.0, 0.0, 0.45), 55), 'back_side': ((0.95, 0.30, 1.40), (0.0, 0.10, 1.30), 45), 'side_l': ((1.15, 0.12, 1.48), (0.1, 0.02, 1.30), 45), 'back_up': ((0.55, 1.15, 1.35), (0.05, 0.0, 1.18), 45),
     'fp_l': ((0.66, 0.10, 1.40), (0.42, -0.08, 0.95), 40), 'hand_l': ((0.78, -0.30, 1.02), (0.43, -0.09, 0.93), 65),
     'arm_out': ((1.05, -0.45, 1.25), (0.36, -0.03, 1.10), 45), 'elbow': ((0.55, 0.75, 1.30), (0.33, 0.02, 1.15), 50), 'toe': ((0.45, -0.55, 0.22), (0.15, -0.08, 0.06), 50), 'belt': ((0.25, -1.0, 1.1), (0.0, 0.0, 1.0), 55),
 }
@@ -1365,4 +1375,5 @@ if sh and sh is not True:
     K.sheet(ps, os.path.join(OUT, 'shots.png'), 600, min(3, len(ps)))
 if not arg('--nosave'):
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
+    bpy.context.scene['build_hash'] = common.sello(__file__, K.__file__)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True); common.ok('guardado ' + BLEND)

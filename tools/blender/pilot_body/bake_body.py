@@ -33,7 +33,7 @@ def arg(name, default=None):
 
 RES, SAMPLES = int(arg('--res', 4096)), int(arg('--samples', 16))
 BLEND = os.path.join(common.PROYECTOS, 'pilot_body.blend')
-OUT_BLEND = os.path.join(common.PROYECTOS, 'pilot_body_baked.blend')
+OUT_BLEND = os.path.join(common.PROYECTOS, arg('--out', 'pilot_body_baked.blend'))
 TEXDIR = os.path.join(common.PROYECTOS, 'pilot_body_textures')
 OUT = common.carpeta(common.SALIDA, 'pilot_body')
 
@@ -260,7 +260,12 @@ def baked_material(name):
         im = bpy.data.images.load(p, check_existing=True); im.colorspace_settings.name = cs
         n = nt.nodes.new('ShaderNodeTexImage'); n.image = im; n.location = (x, 0); return n
     c = tex('BaseColor', 'sRGB', -600); r = tex('Roughness', 'Non-Color', -600); mt = tex('Metallic', 'Non-Color', -600); nm = tex('Normal', 'Non-Color', -900)
-    if c: L.new(c.outputs['Color'], P.inputs['Base Color'])
+    if c:
+        L.new(c.outputs['Color'], P.inputs['Base Color'])
+        for x in nt.nodes: x.select = False
+        c.select = True; nt.nodes.active = c                              # la que enseña el modo Solid con color «Texture»
+        px = np.empty(len(c.image.pixels), np.float32); c.image.pixels.foreach_get(px); v = px.reshape(-1, 4)[::97, :3].mean(0) ** 2.2
+        m.diffuse_color = (*[float(x) for x in v], 1)
     if r: L.new(r.outputs['Color'], P.inputs['Roughness'])
     if mt: L.new(mt.outputs['Color'], P.inputs['Metallic'])
     if nm:
@@ -273,6 +278,25 @@ def render_setup(samples):
     for o in [o for o in bpy.data.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
     K.setup_render(samples)
 
+def check_source():
+    """El .blend tiene que salir del build_body.py actual: si alguien guardó encima una versión vieja, no se hornea."""
+    here = os.path.dirname(os.path.abspath(__file__)); want = common.sello(os.path.join(here, 'build_body.py'), K.__file__)
+    if bpy.context.scene.get('build_hash') != want or bpy.data.version[:2] != bpy.app.version[:2]:
+        t = 'pilot_body.blend no sale del build_body.py actual (guardado con Blender %d.%d): reconstruir antes de hornear' % bpy.data.version[:2]
+        common.aviso(t)
+        if not arg('--force'): raise SystemExit(1)
+
+def tidy_file():
+    """El .blend que abre Jorge: sin cámaras, luces ni ejes de las arrugas, rutas relativas y las vistas 3D con texturas."""
+    for o in [o for o in bpy.data.objects if o.type in {'LIGHT', 'CAMERA', 'EMPTY'}]: bpy.data.objects.remove(o)
+    bpy.data.orphans_purge(do_recursive=True)
+    for im in bpy.data.images:
+        if im.filepath and os.path.dirname(bpy.path.abspath(im.filepath)) == TEXDIR: im.filepath = bpy.path.relpath(bpy.path.abspath(im.filepath))
+    for sc in bpy.data.screens:
+        for sp in (sp for a in sc.areas for sp in a.spaces if sp.type == 'VIEW_3D'):
+            sp.shading.color_type = 'TEXTURE'; sp.shading.type = 'MATERIAL'
+    bpy.ops.object.select_all(action='DESELECT')
+
 SHOTS = {
     'front': ((0.0, -4.2, 1.0), (0.0, 0.0, 0.95), 50), 'q34': ((1.6, -2.4, 1.4), (0.0, 0.0, 0.95), 50),
     'neck': ((0.35, -0.9, 1.65), (0.0, 0.0, 1.45), 60), 'belt': ((0.25, -1.0, 1.1), (0.0, 0.0, 1.0), 55),
@@ -280,6 +304,7 @@ SHOTS = {
     'back_up': ((0.55, 1.15, 1.35), (0.05, 0.0, 1.18), 45), 'shin': ((0.32, -0.80, 0.45), (0.15, 0.0, 0.36), 60),
     'toe': ((0.45, -0.55, 0.22), (0.15, -0.08, 0.06), 50),
     'back_side': ((0.95, 0.30, 1.40), (0.0, 0.10, 1.30), 45), 'side': ((3.4, 0.0, 1.0), (0.0, 0.0, 0.93), 50),
+    'side_l': ((1.15, 0.12, 1.48), (0.1, 0.02, 1.30), 45),
 }
 
 def shot(name, loc, target, lens, pre='b'):
@@ -291,7 +316,7 @@ def shot(name, loc, target, lens, pre='b'):
 
 # ------------------------------------------------------------------------------------------------------------ principal
 def main():
-    bpy.ops.wm.open_mainfile(filepath=BLEND)
+    bpy.ops.wm.open_mainfile(filepath=BLEND); check_source()
     sh = arg('--shots'); sh = sh.split(',') if sh and sh is not True else []
     RS = int(arg('--rsamples', 48))
     if sh and arg('--compare'):                                               # las mismas vistas con los materiales procedurales
@@ -306,6 +331,8 @@ def main():
         if not arg('--nobake'): bake_set(name, objs)
         bm = baked_material(name)
         for ob in objs: single_slot(ob, bm)
+    tidy_file(); vis = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render]
+    common.info('triángulos: %d; con modificadores sin aplicar: %s' % (common.triangulos(vis), [o.name for o in vis if o.modifiers]))
     bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND, compress=True); common.ok('guardado ' + OUT_BLEND)
     if sh:
         render_setup(RS)

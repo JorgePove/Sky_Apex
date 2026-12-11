@@ -23,6 +23,14 @@ def mallas(objs): return [o for o in objs if o.type == 'MESH']
 def triangulos(objs): return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in mallas(objs))
 
 
+def sello(*archivos):
+    """Huella del código que genera un .blend (sin contar los finales de línea), para saber si el archivo está al día."""
+    import hashlib
+    h = hashlib.md5()
+    for f in archivos: h.update(open(f, 'rb').read().replace(b'\r\n', b'\n'))
+    return h.hexdigest()
+
+
 def carpeta(*partes):
     d = os.path.join(*partes); os.makedirs(d, exist_ok=True); return d
 
