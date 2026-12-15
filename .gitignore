@@ -19,6 +19,21 @@
 /*.webm
 /*.mp3
 
+# Material for the Unity game, kept only on this PC (2026-12-15, Jorge): fonts with personal-use licences, new sounds and third-party models.
+# The web game does not use any of it. To publish one of these files, remove its line first.
+/Fonts/
+/assets/audio/new/
+/assets/models/dragon_01.glb
+/assets/models/dragon_02.glb
+/assets/models/dragon_12.glb
+/assets/models/enemy_ship_02.glb
+/assets/models/enemy_ship_03.glb
+/assets/models/enemy_ship_05.glb
+/assets/models/enemy_tank_02.glb
+/assets/models/flying_palace.glb
+/assets/models/helice_04-2.glb
+/assets/models/motor_01.glb
+
 # Generated, or specific to each PC
 node_modules/
 __pycache__/
