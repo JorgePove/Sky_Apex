@@ -409,17 +409,21 @@ def mat_mesh(name, cell=0.0042):
     L.new(w, bp.inputs['Height']); L.new(bp.outputs['Normal'], P.inputs['Normal'])
     return m
 
-def mat_glass(name, tint=(0.62, 0.78, 0.84), frac=0.07, fres=0.45):
-    """Cristal: mezcla de transparente y un dieléctrico azulado (refleja con Fresnel, sin espejo metálico)."""
+def mat_glass(name, tint=(0.92, 0.92, 0.92), frac=0.0, fres=0.30, wear=None):
+    """Cristal: mezcla de transparente y un dieléctrico sin color (refleja con Fresnel, sin espejo metálico). wear: textura de rayaduras (R) y manchas (G)."""
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; N, L = nt.nodes, nt.links; N.clear()
     out = N.new('ShaderNodeOutputMaterial'); mix = N.new('ShaderNodeMixShader')
-    tr = N.new('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (0.90, 0.97, 1.0, 1)
+    tr = N.new('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (1, 1, 1, 1)
     gl = N.new('ShaderNodeBsdfPrincipled'); gl.inputs['Base Color'].default_value = (*tint, 1)
     gl.inputs['Metallic'].default_value = 0.0; gl.inputs['Roughness'].default_value = 0.05
     gl.inputs['Specular IOR Level'].default_value = 0.8
     fr = N.new('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.5
     fac = mathn(nt, 'ADD', mathn(nt, 'MULTIPLY', fr.outputs[0], fres), frac, clamp=True)
+    if wear and os.path.exists(wear):
+        ti = N.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(wear, check_existing=True); ti.image.colorspace_settings.name = 'Non-Color'
+        ti.image.alpha_mode = 'CHANNEL_PACKED'; se = N.new('ShaderNodeSeparateColor'); L.new(ti.outputs['Color'], se.inputs[0])
+        fac = mathn(nt, 'ADD', fac, mathn(nt, 'ADD', mathn(nt, 'MULTIPLY', se.outputs['Red'], 0.30), mathn(nt, 'MULTIPLY', se.outputs['Green'], 0.05)), clamp=True)
     L.new(fac, mix.inputs[0]); L.new(tr.outputs[0], mix.inputs[1]); L.new(gl.outputs[0], mix.inputs[2])
     L.new(mix.outputs[0], out.inputs['Surface'])
     m.diffuse_color = (*tint, 0.3)
@@ -465,7 +469,7 @@ def make_materials():
     M['red'] = mat_pbr('Needle_Red', (0.70, 0.015, 0.008), None, 0.0, 0.3)
     M['thread'] = mat_pbr('Thread', (0.30, 0.22, 0.13), None, 0.0, 0.7)
     M['mesh'] = mat_mesh('Mesh_Grille')
-    M['glass'] = mat_glass('Glass')
+    M['glass'] = mat_glass('Glass', wear=os.path.join(common.PROYECTOS, 'pilot_helmet_textures', 'Visor_Wear.png'))
     M['glass_gauge'] = mat_glass('Glass_Gauge', tint=(0.92, 0.92, 0.9), frac=0.0, fres=0.22)
     return M
 
@@ -892,7 +896,10 @@ def vp(name, sgn=1): x, y, z = VIS[name]; return V((sgn * x, y, z))
 SIDE_PANES = {'upper': ('TR', 'J1', 'O2', 'O1'), 'side': ('J1', 'RT', 'RB', 'O3', 'O2'), 'lower': ('O3', 'RB', 'BC1', 'BCc', 'O4')}
 RIM = [('TR', 'J1'), ('J1', 'RT'), ('RT', 'RB'), ('RB', 'BC1'), ('BC1', 'BCc')]           # contorno
 BARS = [('TR', 'O1'), ('O1', 'O2'), ('J1', 'O2'), ('O2', 'O3'), ('O3', 'RB'), ('O3', 'O4'), ('O4', 'BCc')]   # barras interiores
-RIM_W, BAR_W = 0.0092, 0.0066                         # anchos: las interiores, finas, porque son las que se ven desde dentro
+RIM_W, BAR_W = 0.0092, 0.0033                         # anchos: las interiores, finas, porque son las que se ven desde dentro (6,6 mm hasta la tarde del 16-dic)
+RIM_D, BAR_D = (-0.0050, 0.0030), (-0.0025, 0.0015)   # fondo de las barras, de dentro a fuera; de lado también tapa, así que las interiores llevan la mitad
+GLASS_OFF, GLASS_T, GLASS_BEVEL = -0.0005, 0.0012, 0.0017   # cristal: plano medio, grueso y bisel junto al marco
+WEAR_TILE = 0.12                                      # m que cubre la textura de rayaduras y manchas (visor_wear.py)
 BULGE = {'centre': 0.011, 'top': 0.0015, 'bottom': 0.0015, 'upper': 0.0020, 'side': 0.0035, 'lower': 0.0020}   # abombado de cada cristal
 
 VC = V((0.0, -0.060, -0.040))                         # centro aproximado de la visera (para orientar sus caras)
@@ -955,7 +962,7 @@ def pane_mesh(q, inner, n, bulge, step=0.0045, rings=9, rim_drop=0.0007):
 
 CLASP = {}                                            # receptor del cierre (lo pone build_jaw)
 def build_visor(M, pivot):
-    fr = Parts(); D0, D1 = -0.0050, 0.0030
+    fr, br = Parts(), Parts()                                                  # contorno (con su hebilla y sus palancas) y barras interiores
     panes = visor_panes(); pos = lambda v: vp(*v); rim = {frozenset(e) for e in RIM} | {frozenset(('TR',)), frozenset(('BCc',))}
     width = lambda a, b: RIM_W if frozenset((a[0], b[0])) in rim else BAR_W
     nrm = [newell([pos(v) for v in q]) for _, q in panes]; edges = {}
@@ -965,33 +972,41 @@ def build_visor(M, pivot):
     for a, b, ns in edges.values():
         p0, p1, w = pos(a), pos(b), width(a, b); t = (p1 - p0); Lb = t.length; t.normalize(); border = len(ns) == 1
         n = ((p0 + p1) / 2 - VC) if border else ns[0] + ns[1]                   # el contorno, orientado como siempre (encaja con su asiento)
-        n = (n - t * n.dot(t)).normalized(); ch = w * 0.17
-        prof = [(-w * 0.40, D0), (w * 0.40, D0), (w / 2, D0 + 0.0022), (w / 2, D1 - 0.0011), (w / 2 - ch, D1), (-w / 2 + ch, D1), (-w / 2, D1 - 0.0011), (-w / 2, D0 + 0.0022)]
-        fr.add(*sweep_geom([p0, p1], [n, n], prof))
+        n = (n - t * n.dot(t)).normalized(); ch = w * 0.17; inner_bar = w == BAR_W; D0, D1 = BAR_D if inner_bar else RIM_D; h0, h1 = (0.0011, 0.0006) if inner_bar else (0.0022, 0.0011)
+        prof = [(-w * 0.40, D0), (w * 0.40, D0), (w / 2, D0 + h0), (w / 2, D1 - h1), (w / 2 - ch, D1), (-w / 2 + ch, D1), (-w / 2, D1 - h1), (-w / 2, D0 + h0)]
+        (br if inner_bar else fr).add(*sweep_geom([p0, p1], [n, n], prof))
         if border:
             for s in ([0.5] if Lb < 0.05 else [0.3, 0.7]): fr.rivet(p0.lerp(p1, s) + n * D1, n, 0.0017)
         for v in (a, b): ends.setdefault(v, []).append((n, w))
     for v, l in ends.items():                                                  # nudos: un disco que remata las barras y un remache
         p = pos(v); n = sum((x for x, _ in l), V()).normalized(); r = max(w for _, w in l) / 2 * 1.10
-        dp = 0.0003 if v[0] in ('RT', 'RB', 'BC1') else 0.0010                  # por dentro asoma un poco y tapa los extremos de las barras
-        fr.cyl(basis(p + n * ((D0 + D1 + 0.0002 - dp) / 2), n), r * 0.93, r, D1 - D0 + 0.0002 + dp, 20)
-        fr.rivet(p + n * (D1 + 0.0002), n, 0.0024 if r > 0.004 else 0.0019)
+        inner_bar = r < RIM_W / 2; D0, D1 = BAR_D if inner_bar else RIM_D; o = br if inner_bar else fr
+        dp = 0.0005 if inner_bar else 0.0003 if v[0] in ('RT', 'RB', 'BC1') else 0.0010   # por dentro asoma un poco y tapa los extremos de las barras
+        o.cyl(basis(p + n * ((D0 + D1 + 0.0002 - dp) / 2), n), r * 0.93, r, D1 - D0 + 0.0002 + dp, 20)
+        o.rivet(p + n * (D1 + 0.0001), n, 0.0011 if inner_bar else 0.0024)
     # cristales: cada uno metido bajo su marco, con una junta de goma alrededor
-    verts, faces, sharp = [], [], []; gk = Parts()
+    # UV: la primera reparte las rayaduras y manchas (WEAR_TILE m por vuelta; el cristal central, entero y centrado en una); la segunda dice en x lo
+    # lejos que está el marco (0 pegado a él, 1 a 2 cm o más): ahí se junta la suciedad. En y, bake_helmet.py marca la cara de dentro
+    verts, faces, sharp, uv, wear = [], [], [], [], []; gk = Parts()
     for (nm, q), n in zip(panes, nrm):
         p = [pos(v) for v in q]; hw = [width(a, b) / 2 for a, b in zip(q, q[1:] + q[:1])]
-        off = n * -0.0015; outer = [x + off for x in inset_poly(p, [w - 0.0012 for w in hw])]; inner = [x + off for x in inset_poly(p, [w + 0.0034 for w in hw])]
-        vs, fs, cr = pane_mesh(outer, inner, n, BULGE[nm]); b0 = len(verts)
+        off = n * GLASS_OFF; outer = [x + off for x in inset_poly(p, [w - 0.0008 for w in hw])]; inner = [x + off for x in inset_poly(p, [w + GLASS_BEVEL for w in hw])]
+        vs, fs, cr = pane_mesh(outer, inner, n, BULGE[nm]); b0 = len(verts); clear = [x + off for x in inset_poly(p, hw)]; c = sum(p, V()) / len(p)
+        ey = V((0, 0, 1)); ey = (ey - n * ey.dot(n)).normalized(); ex = ey.cross(n); u0, v0 = {'centre': (0.5, 0.5)}.get(nm, (0.5 + 0.37 * len(uv) % 1, 0.5 + 0.61 * len(uv) % 1))
+        def edge(x): return min(((x - a) - (b - a) * max(0.0, min(1.0, (x - a).dot(b - a) / (b - a).length_squared))).length for a, b in zip(clear, clear[1:] + clear[:1]))
+        uv += [((x - c).dot(ex) / WEAR_TILE + u0, (x - c).dot(ey) / WEAR_TILE + v0) for x in vs]; wear += [(min(1.0, edge(x) / 0.02), 0.0) for x in vs]
         verts += vs; faces += [tuple(b0 + i for i in f) for f in fs]; sharp += [(b0 + a, b0 + b) for a, b in cr]
-        ring = [x - n * 0.0008 for x in inset_poly(p, [w - 0.0005 for w in hw])]; dense = []
+        ring = [x + n * (GLASS_OFF - 0.0004) for x in inset_poly(p, [w - 0.0004 for w in hw])]; dense = []
         for a, b in zip(ring, ring[1:] + ring[:1]): dense += [a.lerp(b, t / 8) for t in range(8)]
-        dense.append(dense[0]); gk.add(*sweep_geom(dense, [n] * len(dense), prof_rect(0.0018, -0.0012, 0.0012), caps=False))
+        dense.append(dense[0]); gk.add(*sweep_geom(dense, [n] * len(dense), prof_rect(0.0010, -0.0008, 0.0008), caps=False))
     gk.obj('Visor_Gaskets', M['rubber'], pivot, smooth=False)
-    glass = mesh_obj('Visor_Glass', verts, faces, [M['glass']], pivot, True, outward=VC)
+    glass = mesh_obj('Visor_Glass', verts, faces, [M['glass']], pivot, True, outward=VC); li = [l.vertex_index for l in glass.data.loops]
+    for nm, co in (('UVMap', uv), ('Wear', wear)): glass.data.uv_layers.new(name=nm).data.foreach_set('uv', [c for i in li for c in co[i]])
+    glass.data.uv_layers.active_index = 0
     keys = {tuple(sorted(e)) for e in sharp}
     at = glass.data.attributes.new('sharp_edge', 'BOOLEAN', 'EDGE')
     at.data.foreach_set('value', [tuple(sorted(e.vertices)) in keys for e in glass.data.edges])
-    so = glass.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0022; so.offset = 0.0
+    so = glass.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = GLASS_T; so.offset = 0.0; so.use_rim = False      # sin cantos: van bajo las barras y, con ellas semitransparentes, se veían como rayas negras
     # hebilla del cierre: bisagra en la barra de abajo y lengüeta que baja hasta el receptor de la boca fija
     p = vp('BCc', -1).lerp(vp('BCc', 1), 0.5); q, nn = CLASP['at'], CLASP['n']; q = q + nn * 0.0066
     d = q - p; Ld = d.length; n = V((1, 0, 0)).cross(d).normalized(); n = n if n.dot(p - VC) > 0 else -n
@@ -1009,6 +1024,7 @@ def build_visor(M, pivot):
         fr.cyl(basis(end, V((sgn, 0, 0))), 0.0075, 0.0075, 0.0045, 16)
         fr.box(Matrix.Translation(V(((Lp.x + end.x) / 2, Lp.y, Lp.z))), abs(end.x - Lp.x) + 0.008, 0.012, 0.012)
         fr.rivet(end + V((sgn * 0.0023, 0, 0)), V((sgn, 0, 0)), 0.0028)
+    br.obj('Visor_Bars', M['brass'], pivot, bevel=0.0004, bevel_seg=2)
     fo = fr.obj('Visor_Frame', M['brass'], pivot, bevel=0.0009, bevel_seg=2)
     return fo
 

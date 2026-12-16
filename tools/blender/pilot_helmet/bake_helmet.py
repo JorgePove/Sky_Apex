@@ -16,6 +16,7 @@ Guarda:  <BLENDER_PROYECTOS>/pilot_helmet_textures/Helmet_Leather_*.png y Helmet
     Gear_Pinion_L, _R     giran en X al revés y 14/8 más deprisa
     Hose_Rig              huesos Hose_L_0…6 y Hose_R_0…6 (sueltos, de la orejera a la boquilla; el primero y el último van fijos al casco)
       Helmet_Hoses        mangueras, pesadas a esos huesos
+Cristal de la visera: con la textura de visor_wear.py (rayaduras y manchas); su segunda UV lleva lo lejos que está el marco y qué cara es la de dentro.
 Sin hornear: cristales, luz ámbar e hilo de las costuras (materiales lisos, se crean en Unity).
 """
 import ast, bpy, os, re, sys
@@ -45,6 +46,14 @@ def game_mesh():
         if any(s.material and s.material.name == 'Mesh_Grille' for s in ob.material_slots): ob.data.uv_layers.active.name = 'UVSrc'
     nt = bpy.data.materials['Mesh_Grille'].node_tree; tc = next(n for n in nt.nodes if n.type == 'TEX_COORD'); u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'UVSrc'
     for l in [l for l in nt.links if l.from_node == tc and l.from_socket.name == 'UV']: nt.links.new(u.outputs['UV'], l.to_socket)
+
+def mark_inner():
+    """Cristal de la visera: en la segunda UV, y = 1 en la cara de dentro (la que ve el piloto); el juego no le pone los reflejos del cielo."""
+    me = D['Visor_Glass'].data; uv = me.uv_layers['Wear'].data; c = V((0.0, -0.060, -0.040)); n = 0
+    for p in me.polygons:
+        inner = p.normal.dot(p.center - c) < 0; n += inner
+        for i in p.loop_indices: uv[i].uv.y = float(inner)
+    common.info('cristal: %d de %d caras, las de dentro' % (n, len(me.polygons)))
 
 def join(names, name, parent):
     obs = [D[n] for n in names]; bpy.ops.object.select_all(action='DESELECT')
@@ -90,7 +99,7 @@ def main():
     for o in [o for o in D if o.name.startswith('Ref_') or o.type in {'CAMERA', 'LIGHT'}]: D.remove(o)
     root = D['Pilot_Helmet']; root['visor_open'] = 0.0; col = bpy.data.collections['Pilot_Helmet']; sh = arg('--shots'); sh = sh.split(',') if isinstance(sh, str) else []; before = []
     if sh and arg('--compare'): B['render_setup'](48); before = [B['shot'](n, *B['SHOTS'][n], pre='p') for n in sh]
-    game_mesh(); B['render_setup'](B['SAMPLES']); only = arg('--only')
+    game_mesh(); mark_inner(); B['render_setup'](B['SAMPLES']); only = arg('--only')
     for name, obs in B['set_objects']().items():
         common.info('%s: %d objetos' % (name, len(obs))); B['unwrap'](obs)
         if not arg('--nobake') and (not isinstance(only, str) or name in only.split(',')): B['bake_set'](name, obs)
