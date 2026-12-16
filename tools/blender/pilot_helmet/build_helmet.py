@@ -26,6 +26,8 @@ def arg(name, default=None):
 OUT = common.carpeta(common.SALIDA, 'pilot_helmet')
 REF = os.path.join(common.RAIZ, 'source_assets', 'references', 'pilot_helmet')
 BLEND = os.path.join(common.PROYECTOS, 'pilot_helmet.blend')
+if isinstance(arg('--out'), str): BLEND = os.path.abspath(arg('--out'))            # otro .blend, para probar sin tocar el bueno
+EYES, EYES_FOV = (0.0, -0.0796, -0.0239), 72.0   # los ojos del piloto dentro del casco y el campo de visión vertical (PilotCamera, en Unity)
 OPEN_DEG = 58.0                     # giro de la visera abierta (hacia arriba)
 
 def sstep(a, b, x):
@@ -832,7 +834,7 @@ def build_jaw(M, root):
             t = (pb_ - pa); Ls = t.length; t.normalize()
             nn = (pa - V((0, -0.05, -0.12))); nn = (nn - t * nn.dot(t)).normalized()
             bl.box(basis((pa + pb_) / 2 + nn * 0.0006, nn, t), Ls, 0.0032, 0.002)
-    pc = vs[2 * nu + k0]; nn = (pc - V((0, -0.05, -0.12))).normalized()
+    pc = vs[2 * nu + k0]; pc = V((0, pc.y, pc.z)); nn = (pc - V((0, -0.05, -0.12))).normalized(); CLASP.update(at=pc, n=nn)
     br.box(basis(pc + nn * 0.002, nn, V((1, 0, 0))), 0.030, 0.014, 0.004)
     br.obj('Jaw_Brass', M['brass'], root, bevel=0.0018, bevel_seg=2)
     st.obj('Jaw_Steel', M['steel'], root, bevel=0.001)
@@ -879,61 +881,124 @@ def build_gears(M, root, pivot):
     g = mg.obj('Gear_Main', M['brass'], pivot)
     return pn
 
-# Visera (cerrada, lado +X; el lado -X es su espejo). Topología leída de la lámina de perfil:
-# TR arriba en el centro, FP punta delantera, BCc/BC1 abajo, J1 esquina superior lateral, IB1-IB2 barra interior,
-# RT-RB borde trasero (paralelo a la pieza de la mejilla; RT es donde engancha la palanca del engranaje).
-VIS = {'TR': (0.046, -0.142, 0.058), 'J1': (0.104, -0.096, 0.014), 'FP': (0.039, -0.212, -0.050),
-       'IB1': (0.076, -0.142, -0.024), 'IB2': (0.072, -0.150, -0.064), 'RT': (0.128, -0.056, 0.010),
-       'RB': (0.088, -0.096, -0.118), 'BC1': (0.058, -0.138, -0.152), 'BCc': (0.028, -0.148, -0.150)}
+# Visera (cerrada, lado +X; el lado -X es su espejo). Forma de la lámina helmet_visor2 (16-dic-2026): un cristal central de ocho
+# lados, sin ninguna barra por delante de los ojos, rodeado de paños. El contorno es el de siempre, así que todo lo que lo rodea encaja igual.
+# Contorno: TR arriba en el centro, J1 esquina superior lateral, RT-RB borde trasero (paralelo a la mejilla; en RT engancha la
+# palanca del engranaje), BC1 y BCc abajo. Cristal central: O1 arriba, O2 y O3 al lado, O4 abajo.
+VIS = {'TR': (0.046, -0.142, 0.058), 'J1': (0.104, -0.096, 0.014), 'RT': (0.128, -0.056, 0.010), 'RB': (0.088, -0.096, -0.118),
+       'BC1': (0.065, -0.122, -0.138), 'BCc': (0.028, -0.148, -0.150),
+       'O1': (0.032, -0.176, 0.012), 'O2': (0.058, -0.161, -0.029), 'O3': (0.057, -0.161, -0.067), 'O4': (0.030, -0.177, -0.097)}
 def vp(name, sgn=1): x, y, z = VIS[name]; return V((sgn * x, y, z))
-SIDE_PANES = [('TR', 'J1', 'IB1', 'FP'), ('FP', 'IB1', 'IB2', 'RB', 'BC1', 'BCc'), ('J1', 'RT', 'RB', 'IB2', 'IB1')]
-SIDE_EDGES = [('TR', 'J1'), ('J1', 'RT'), ('RT', 'RB'), ('RB', 'BC1'), ('BC1', 'BCc'), ('BCc', 'FP'), ('FP', 'TR'),
-              ('FP', 'IB1'), ('IB1', 'J1'), ('IB1', 'IB2'), ('IB2', 'RB')]
+SIDE_PANES = {'upper': ('TR', 'J1', 'O2', 'O1'), 'side': ('J1', 'RT', 'RB', 'O3', 'O2'), 'lower': ('O3', 'RB', 'BC1', 'BCc', 'O4')}
+RIM = [('TR', 'J1'), ('J1', 'RT'), ('RT', 'RB'), ('RB', 'BC1'), ('BC1', 'BCc')]           # contorno
+BARS = [('TR', 'O1'), ('O1', 'O2'), ('J1', 'O2'), ('O2', 'O3'), ('O3', 'RB'), ('O3', 'O4'), ('O4', 'BCc')]   # barras interiores
+RIM_W, BAR_W = 0.0092, 0.0066                         # anchos: las interiores, finas, porque son las que se ven desde dentro
+BULGE = {'centre': 0.011, 'top': 0.0015, 'bottom': 0.0015, 'upper': 0.0020, 'side': 0.0035, 'lower': 0.0020}   # abombado de cada cristal
 
 VC = V((0.0, -0.060, -0.040))                         # centro aproximado de la visera (para orientar sus caras)
 
+def newell(q):
+    """Normal media de un polígono (aunque no sea plano), hacia fuera de la visera."""
+    n = V()
+    for a, b in zip(q, q[1:] + q[:1]): n += V(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+    n.normalize(); return n if n.dot(sum(q, V()) / len(q) - VC) > 0 else -n
+
+def visor_panes():
+    """Paños de la visera: (nombre, vértices [(nombre, lado)])."""
+    P = [('top', [('TR', -1), ('TR', 1), ('O1', 1), ('O1', -1)]),
+         ('centre', [('O1', -1), ('O1', 1), ('O2', 1), ('O3', 1), ('O4', 1), ('O4', -1), ('O3', -1), ('O2', -1)]),
+         ('bottom', [('O4', -1), ('O4', 1), ('BCc', 1), ('BCc', -1)])]
+    for sgn in (1, -1):
+        for nm, ks in SIDE_PANES.items(): P.append((nm, [(k, sgn) for k in (ks if sgn > 0 else ks[::-1])]))
+    return P
+
+def inset_poly(q, ds):
+    """Mete cada lado i (de q[i] a q[i+1]) su distancia ds[i] hacia dentro, sin salir del plano de cada esquina."""
+    out = []; n = len(q)
+    for i in range(n):
+        u, w = (q[(i + 1) % n] - q[i]).normalized(), (q[i - 1] - q[i]).normalized(); s = u.cross(w).length
+        out.append(q[i] + (u * ds[i - 1] + w * ds[i]) / max(0.25, s))
+    return out
+
+def pane_mesh(q, inner, n, bulge, step=0.0045, rings=9, rim_drop=0.0007):
+    """Cristal de un paño: superficie lisa (membrana) apoyada en su contorno q, abombada hacia fuera, con un bisel junto al marco
+    (de q a «inner»). Devuelve vértices, caras y las aristas del bisel."""
+    k = len(q); M = []
+    for a, b in zip(q, q[1:] + q[:1]): M.append(max(2, int(math.ceil((b - a).length / step))))
+    def ring(r): return [a.lerp(b, t / m) for a, b, m in zip(r, r[1:] + r[:1], M) for t in range(m)]
+    R0, R1 = ring(q), ring(inner); nb = len(R0)
+    ex = (R0[0] - sum(R0, V()) / nb); ex = (ex - n * ex.dot(n)).normalized(); ey = n.cross(ex); o = sum(R1, V()) / nb
+    loc = lambda p: ((p - o).dot(ex), (p - o).dot(ey), (p - o).dot(n))
+    P = [loc(p) for p in R0] + [loc(p) for p in R1]
+    for j in range(1, rings):
+        f = 1 - j / rings
+        P += [(x * f, y * f, 0.0) for x, y, _ in P[nb:2 * nb]]
+    P.append((0.0, 0.0, 0.0)); c = len(P) - 1; faces = []
+    for j in range(rings):
+        for i in range(nb):
+            a, b = j * nb + i, j * nb + (i + 1) % nb; faces.append((a, b, b + nb, a + nb))
+    faces += [(rings * nb + i, rings * nb + (i + 1) % nb, c) for i in range(nb)]
+    # alturas: la ecuación de una membrana (Laplaciano con pesos cotangentes) con el borde fijo, más una presión constante
+    P = np.array(P); N = len(P); K = np.zeros((N, N)); A = np.zeros(N)
+    tri = [t for f in faces for t in ([(f[0], f[1], f[2]), (f[0], f[2], f[3])] if len(f) == 4 else [f])]
+    for t in tri:
+        p = P[list(t), :2]; ar = abs(np.cross(np.append(p[1] - p[0], 0), np.append(p[2] - p[0], 0))[2]) / 2
+        if ar < 1e-14: continue
+        for i in range(3):
+            a, b, cc = t[i], t[(i + 1) % 3], t[(i + 2) % 3]; u, v = P[a, :2] - P[cc, :2], P[b, :2] - P[cc, :2]
+            w = u.dot(v) / (4 * ar); K[a, a] += w; K[b, b] += w; K[a, b] -= w; K[b, a] -= w; A[t[i]] += ar / 3
+    fr, fx = np.arange(nb, N), np.arange(nb); Kff = K[np.ix_(fr, fr)]
+    h = np.linalg.solve(Kff, -K[np.ix_(fr, fx)] @ P[:nb, 2]); phi = np.linalg.solve(Kff, A[fr])
+    P[nb:, 2] = h + bulge * phi / phi.max() + rim_drop
+    vs = [o + ex * x + ey * y + n * z for x, y, z in P]
+    return vs, faces, [(nb + i, nb + (i + 1) % nb) for i in range(nb)]
+
+CLASP = {}                                            # receptor del cierre (lo pone build_jaw)
 def build_visor(M, pivot):
-    fr = Parts()
-    W, D0, D1 = 0.0092, -0.0050, 0.0030
-    def beam(p0, p1):
-        t = (p1 - p0); Lb = t.length; t.normalize(); mid = (p0 + p1) / 2
-        n = (mid - VC); n = (n - t * n.dot(t)).normalized()
-        fr.box(basis(mid + n * ((D0 + D1) / 2), n, t), Lb + W * 0.9, W, D1 - D0)
-        for s in ([0.5] if Lb < 0.05 else [0.3, 0.7]):
-            p = p0.lerp(p1, s); fr.rivet(p + n * D1, n, 0.0017)
-    edges = [(vp('TR', -1), vp('TR', 1)), (vp('FP', -1), vp('FP', 1)), (vp('BCc', -1), vp('BCc', 1))]
-    for sgn in (1, -1):
-        edges += [(vp(a, sgn), vp(b, sgn)) for a, b in SIDE_EDGES]
-    for a, b in edges: beam(a, b)
-    for sgn in (1, -1):
-        for k in VIS:
-            p = vp(k, sgn); n = (p - VC).normalized(); fr.rivet(p + n * D1, n, 0.0024)
-    # cristales: cada hueco del marco, metido hacia dentro y con un vértice central (los paños no son planos)
-    panes = [[vp('TR', -1), vp('TR', 1), vp('FP', 1), vp('FP', -1)], [vp('FP', -1), vp('FP', 1), vp('BCc', 1), vp('BCc', -1)]]
-    for sgn in (1, -1):
-        for pn in SIDE_PANES:
-            q = [vp(k, sgn) for k in pn]; panes.append(q if sgn > 0 else q[::-1])
-    verts, faces = [], []
-    for q in panes:
-        ce = sum(q, V()) / len(q); n = (ce - VC).normalized(); b0 = len(verts)
-        for p in q:
-            d = ce - p; verts.append(p + d.normalized() * min(0.0045, d.length * 0.4) - n * 0.0015)
-        verts.append(ce - n * 0.0015); c = len(verts) - 1
-        for i in range(len(q)): faces.append((b0 + i, b0 + (i + 1) % len(q), c))
-    gk = Parts()
-    for q in panes:
-        ce = sum(q, V()) / len(q); n = (ce - VC).normalized()
-        ring = [p + (ce - p).normalized() * min(0.0045, (ce - p).length * 0.4) - n * 0.0008 for p in q]
-        dense = []
+    fr = Parts(); D0, D1 = -0.0050, 0.0030
+    panes = visor_panes(); pos = lambda v: vp(*v); rim = {frozenset(e) for e in RIM} | {frozenset(('TR',)), frozenset(('BCc',))}
+    width = lambda a, b: RIM_W if frozenset((a[0], b[0])) in rim else BAR_W
+    nrm = [newell([pos(v) for v in q]) for _, q in panes]; edges = {}
+    for (nm, q), n in zip(panes, nrm):
+        for a, b in zip(q, q[1:] + q[:1]): edges.setdefault(frozenset((a, b)), [a, b, []])[2].append(n)
+    ends = {}
+    for a, b, ns in edges.values():
+        p0, p1, w = pos(a), pos(b), width(a, b); t = (p1 - p0); Lb = t.length; t.normalize(); border = len(ns) == 1
+        n = ((p0 + p1) / 2 - VC) if border else ns[0] + ns[1]                   # el contorno, orientado como siempre (encaja con su asiento)
+        n = (n - t * n.dot(t)).normalized(); ch = w * 0.17
+        prof = [(-w * 0.40, D0), (w * 0.40, D0), (w / 2, D0 + 0.0022), (w / 2, D1 - 0.0011), (w / 2 - ch, D1), (-w / 2 + ch, D1), (-w / 2, D1 - 0.0011), (-w / 2, D0 + 0.0022)]
+        fr.add(*sweep_geom([p0, p1], [n, n], prof))
+        if border:
+            for s in ([0.5] if Lb < 0.05 else [0.3, 0.7]): fr.rivet(p0.lerp(p1, s) + n * D1, n, 0.0017)
+        for v in (a, b): ends.setdefault(v, []).append((n, w))
+    for v, l in ends.items():                                                  # nudos: un disco que remata las barras y un remache
+        p = pos(v); n = sum((x for x, _ in l), V()).normalized(); r = max(w for _, w in l) / 2 * 1.10
+        dp = 0.0003 if v[0] in ('RT', 'RB', 'BC1') else 0.0010                  # por dentro asoma un poco y tapa los extremos de las barras
+        fr.cyl(basis(p + n * ((D0 + D1 + 0.0002 - dp) / 2), n), r * 0.93, r, D1 - D0 + 0.0002 + dp, 20)
+        fr.rivet(p + n * (D1 + 0.0002), n, 0.0024 if r > 0.004 else 0.0019)
+    # cristales: cada uno metido bajo su marco, con una junta de goma alrededor
+    verts, faces, sharp = [], [], []; gk = Parts()
+    for (nm, q), n in zip(panes, nrm):
+        p = [pos(v) for v in q]; hw = [width(a, b) / 2 for a, b in zip(q, q[1:] + q[:1])]
+        off = n * -0.0015; outer = [x + off for x in inset_poly(p, [w - 0.0012 for w in hw])]; inner = [x + off for x in inset_poly(p, [w + 0.0034 for w in hw])]
+        vs, fs, cr = pane_mesh(outer, inner, n, BULGE[nm]); b0 = len(verts)
+        verts += vs; faces += [tuple(b0 + i for i in f) for f in fs]; sharp += [(b0 + a, b0 + b) for a, b in cr]
+        ring = [x - n * 0.0008 for x in inset_poly(p, [w - 0.0005 for w in hw])]; dense = []
         for a, b in zip(ring, ring[1:] + ring[:1]): dense += [a.lerp(b, t / 8) for t in range(8)]
-        dense.append(dense[0])
-        gk.add(*sweep_geom(dense, [n] * len(dense), prof_rect(0.0026, -0.0012, 0.0012), caps=False))
+        dense.append(dense[0]); gk.add(*sweep_geom(dense, [n] * len(dense), prof_rect(0.0018, -0.0012, 0.0012), caps=False))
     gk.obj('Visor_Gaskets', M['rubber'], pivot, smooth=False)
-    glass = mesh_obj('Visor_Glass', verts, faces, [M['glass']], pivot, False, outward=VC)
+    glass = mesh_obj('Visor_Glass', verts, faces, [M['glass']], pivot, True, outward=VC)
+    keys = {tuple(sorted(e)) for e in sharp}
+    at = glass.data.attributes.new('sharp_edge', 'BOOLEAN', 'EDGE')
+    at.data.foreach_set('value', [tuple(sorted(e.vertices)) in keys for e in glass.data.edges])
     so = glass.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0022; so.offset = 0.0
-    # lengüeta del cierre (encaja en el receptor de la boca fija)
-    p = vp('BCc', -1).lerp(vp('BCc', 1), 0.5); n = (p - VC).normalized()
-    fr.box(basis(p + n * 0.004 + V((0, 0, -0.011)), n, V((1, 0, 0))), 0.024, 0.02, 0.009)
+    # hebilla del cierre: bisagra en la barra de abajo y lengüeta que baja hasta el receptor de la boca fija
+    p = vp('BCc', -1).lerp(vp('BCc', 1), 0.5); q, nn = CLASP['at'], CLASP['n']; q = q + nn * 0.0066
+    d = q - p; Ld = d.length; n = V((1, 0, 0)).cross(d).normalized(); n = n if n.dot(p - VC) > 0 else -n
+    fr.box(basis(p + d * 0.60 + n * 0.0010, n, V((1, 0, 0))), 0.0215, Ld * 0.95, 0.0042)
+    fr.box(basis(p + d * 0.66 + n * 0.0034, n, V((1, 0, 0))), 0.0130, Ld * 0.52, 0.0018)
+    fr.cyl(basis(p + d * 0.16 + n * 0.0022, V((1, 0, 0))), 0.0032, 0.0032, 0.0270, 14)
+    for x in (-0.0082, 0.0082): fr.rivet(p + d * 0.92 + n * 0.0031 + V((x, 0, 0)), n, 0.0013)
     # palancas: del cubo del engranaje a la esquina trasera RT de la visera
     for sgn in (1, -1):
         Lp = vp('RT', sgn)
@@ -944,7 +1009,7 @@ def build_visor(M, pivot):
         fr.cyl(basis(end, V((sgn, 0, 0))), 0.0075, 0.0075, 0.0045, 16)
         fr.box(Matrix.Translation(V(((Lp.x + end.x) / 2, Lp.y, Lp.z))), abs(end.x - Lp.x) + 0.008, 0.012, 0.012)
         fr.rivet(end + V((sgn * 0.0023, 0, 0)), V((sgn, 0, 0)), 0.0028)
-    fo = fr.obj('Visor_Frame', M['brass'], pivot, bevel=0.0011, bevel_seg=2)
+    fo = fr.obj('Visor_Frame', M['brass'], pivot, bevel=0.0009, bevel_seg=2)
     return fo
 
 def resample(pts, n):
@@ -963,30 +1028,26 @@ def side_curves(sgn):
     """Bordes de la rejilla lateral. A: 9 mm por dentro del borde trasero de la visera (RT→RB→BC1), donde va el marco
     de latón que recibe la visera al cerrarse. B: la carcasa del engranaje y el borde delantero de la mejilla (4 mm por
     debajo de la placa)."""
-    RT, RB, BC1, J1, IB2 = (vp(k, sgn) for k in ('RT', 'RB', 'BC1', 'J1', 'IB2'))
+    RT, RB, BC1, J1, O3 = (vp(k, sgn) for k in ('RT', 'RB', 'BC1', 'J1', 'O3'))
     yz = lambda q: V((q.y, q.z))
     def perp_away(a, b, inside):
         e = yz(b) - yz(a); n = V((e.y, -e.x)).normalized()
         return -n if n.dot(yz(inside) - yz(a)) > 0 else n
     m = 0.009
-    n1, n2 = perp_away(RT, RB, J1), perp_away(RB, BC1, IB2)
+    n1, n2 = perp_away(RT, RB, J1), perp_away(RB, BC1, O3)
     s0 = RT.lerp(RB, 0.10)
     a0 = yz(s0) + n1 * m
     am = yz(RB) + (n1 + n2) * (1.5 * m / (1 + n1.dot(n2)))
     a2 = yz(BC1) + n2 * m
     xs = sgn * 0.0028
     A = [V((s0.x - xs, a0.x, a0.y)), V((RB.x - xs, am.x, am.y)), V((BC1.x - xs, a2.x, a2.y))]
-    # asiento de la visera: 3,5 mm por detrás del borde y 7,5 mm por debajo del cristal (bajo la barra de la visera),
+    # asiento de la visera: de 2 mm por delante del borde (a 10 mm de fondo) a 3,5 mm por detrás (a 7,5), bajo la barra,
     # para que no se vea el interior por la rendija entre la barra y el marco
-    def pn(names):
-        q = [vp(k, sgn) for k in names]; n = V()
-        for a, b in zip(q, q[1:] + q[:1]): n += V(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
-        n.normalize(); return n if n.dot(sum(q, V()) / len(q) - VC) > 0 else -n
-    nS, nL = pn(SIDE_PANES[2]), pn(SIDE_PANES[1])
-    m2, dd = 0.0035, 0.0075
-    l0 = yz(s0) + n1 * m2; lm = yz(RB) + (n1 + n2) * (1.5 * m2 / (1 + n1.dot(n2))); l2 = yz(BC1) + n2 * m2
-    Ls = [V((s0.x, l0.x, l0.y)) - nS * dd, V((RB.x, lm.x, lm.y)) - (nS + nL).normalized() * dd, V((BC1.x, l2.x, l2.y)) - nL * dd]
-    SEAT[sgn] = Ls
+    nS, nL = (newell([vp(k, sgn) for k in SIDE_PANES[p]]) for p in ('side', 'lower'))
+    SEAT[sgn] = []
+    for m2, dd in ((-0.0020, 0.0100), (0.0035, 0.0075)):
+        l0 = yz(s0) + n1 * m2; lm = yz(RB) + (n1 + n2) * (1.5 * m2 / (1 + n1.dot(n2))); l2 = yz(BC1) + n2 * max(m2, 0.0030)
+        SEAT[sgn].append([V((s0.x, l0.x, l0.y)) - nS * dd, V((RB.x, lm.x, lm.y)) - (nS + nL).normalized() * dd, V((BC1.x, l2.x, l2.y)) - nL * dd])
     Mc, Lg, n0, outline, ins, front = jaw_guard(sgn)
     raw = [(-0.012, -0.008), (0.012, -0.012), (Lg * 0.55, -0.020), (Lg - 0.012, -0.034), (Lg + 0.012, -0.041)]
     gp = [Mc @ V((x, (y + 0.004) * sgn, -0.0015)) for x, y in raw]
@@ -1016,9 +1077,10 @@ def build_side_walls(M, root):
         for (j, t_, p) in along(pts, 0.021, 0.008, 0.006): fr.rivet(p + F[j][1] * 0.0024, F[j][1], 0.0015)
         fr.obj('Side_Grille_Frame_' + nm, M['brass'], root, smooth=True)
         # asiento de latón bajo la barra trasera de la visera (cierra la rendija)
-        Lr = resample(SEAT[sgn], 60)
-        sv = [Lr[i].lerp(pts[i] - ups[i] * 0.0006, j / 3) for i in range(60) for j in range(4)]
-        sf = [(i * 4 + j, i * 4 + j + 1, (i + 1) * 4 + j + 1, (i + 1) * 4 + j) for i in range(59) for j in range(3)]
+        tramos = lambda q: [q[0].lerp(q[1], i / 30) for i in range(30)] + [q[1].lerp(q[2], i / 29) for i in range(30)]   # la esquina, en el mismo sitio en las tres líneas
+        L0, Lr, La = (tramos(q) for q in SEAT[sgn] + [A]); ua = transport_ups(La, V((sgn, 0, 0)))
+        sv = [q for i in range(60) for q in [L0[i]] + [Lr[i].lerp(La[i] - ua[i] * 0.0006, j / 3) for j in range(4)]]
+        sf = [(i * 5 + j, i * 5 + j + 1, (i + 1) * 5 + j + 1, (i + 1) * 5 + j) for i in range(59) for j in range(4)]
         so_ = mesh_obj('Side_Grille_Seat_' + nm, sv, sf, [M['brass']], root, True, outward=V((sgn, 0, 0)))
         so = so_.modifiers.new('Solidify', 'SOLIDIFY'); so.thickness = 0.0012; so.offset = -1.0
 
@@ -1265,7 +1327,7 @@ def check_clearance():
             for fn, fb in fixed:
                 ov = bv.overlap(fb); k = len(ov)
                 if k: res.setdefault((vn, fn), []).append((a, k))
-                if k and arg('--where') and len(res[(vn, fn)]) == 1:
+                if k and arg('--where'):
                     cs = [sum((R @ vs[i] for i in ts[t0]), V()) / 3 for t0, _ in ov]
                     lo = V([min(c[i] for c in cs) for i in range(3)]); hi = V([max(c[i] for c in cs) for i in range(3)])
                     common.info('  %s / %s a %d°: x %.3f..%.3f  y %.3f..%.3f  z %.3f..%.3f' % (vn, fn, a, lo.x, hi.x, lo.y, hi.y, lo.z, hi.z))
@@ -1280,6 +1342,7 @@ VIEWS = {   # dirección hacia la cámara, «arriba» de la imagen, centro y esc
     'back': ((0, 1, 0), (0, 0, 1), (0, 0, -0.038), 0.438),
     'top': ((0, 0, 1), (0, 1, 0), (0, -0.021, 0), 0.425),
     'persp': ((0.9, -1.25, 0.55), (0, 0, 1), (0, -0.02, -0.04), 0.0),
+    'hero': ((0.75, -1.25, 0.30), (0, 0, 1), (0, -0.02, -0.055), -1.15, 85),
     'persp_back': ((-0.8, 1.1, 0.6), (0, 0, 1), (0, 0.0, -0.04), 0.0),
     'gauge': ((0.92, -0.10, 0.38), (0, 0, 1), (0.118, 0.002, 0.066), -0.32),
     'inside': ((0, -0.30, -1.0), (0, 1, 0), (0, 0.0, -0.02), -0.26, 18),
@@ -1371,7 +1434,7 @@ def do_renders(root, which, samples):
         pairs = []
         for v in names:
             r = render_view(v, os.path.join(OUT, 'r_%s_%s.png' % (state, v)))
-            pairs += [os.path.join(REF, 'ref_%s_%s.png' % (state, v)), r]
+            pairs += [os.path.join(REF, 'ref_%s_%s.png' % ('visor2' if state == 'closed' else state, v)), r]
         sheet(pairs, os.path.join(OUT, 'cmp_%s.png' % state), 400, 4)
         common.ok('comparación ' + state + ' -> ' + os.path.join(OUT, 'cmp_%s.png' % state))
     set_open(root, 0.0)
@@ -1397,7 +1460,7 @@ def add_references():
         'back': ((0, -0.35, -0.038), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), 0.438),
         'top': ((0, -0.021, -0.35), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), 0.425),
     }
-    for state in ('closed', 'open'):
+    for state in ('visor2', 'open'):                  # la lámina de la visera nueva (16-dic) y la del casco abierto
         for v, (loc, axes, w) in specs.items():
             f = os.path.join(REF, 'ref_%s_%s.png' % (state, v))
             if not os.path.exists(f): continue
@@ -1425,6 +1488,11 @@ def save_blend(root):
     cam.location = ce + dvec * 1.6; cam.rotation_euler = (ce - cam.location).to_track_quat('-Z', 'Y').to_euler()
     for o in list(bpy.data.objects):
         if o.name == 'cam_check': bpy.data.objects.remove(o)
+    # cámara en los ojos del piloto, como la de 1.ª persona de Unity (para verla: seleccionarla y Ctrl + 0 del teclado numérico)
+    fp = bpy.data.objects.new('Camera_First_Person', bpy.data.cameras.new('Camera_First_Person')); sc.collection.objects.link(fp)
+    fp.location = EYES; fp.rotation_euler = (rad(90), 0, rad(180)); fp.data.sensor_fit = 'VERTICAL'; fp.data.angle = rad(EYES_FOV)
+    fp.data.clip_start = 0.01; fp.data.display_size = 0.03; sc.camera = cam
+    sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
     for scr in bpy.data.screens:
         for area in scr.areas:
             if area.type != 'VIEW_3D': continue
