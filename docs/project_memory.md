@@ -1279,6 +1279,12 @@ Límites del giro de cabeza con el casco puesto (`LOOK` en `rig_poses.py`): 42°
 
 En Unity desde el 11-dic (cs:153): el paquete importado en `Assets/SkyApex/…/Riders/Pilot/` y un modo de prueba, «Prueba Piloto» (el piloto a pie junto al Tyrant en una sala como la Guarida: WASD, Shift para correr, C para 1.ª/3.ª persona, R para la visera). Cómo está hecho, en el `CLAUDE.md` del proyecto de Unity, sección «Piloto y Prueba Piloto». Pendiente: física de las mangueras, montarlo en la silla del Tyrant y la 1.ª persona en vuelo desde dentro del casco.
 
+#### Silla de montar (17-dic-2026, para Unity; en curso)
+Plan de Jorge: láminas del Tyrant en pose neutra → concepts de la silla con Gemini → modelarla en Blender → montar al piloto en el dragón.
+- `tools/blender/saddle/build_reference.py` (~20 min; `-- --quick` para probar, `--only 05,06` para repetir algunas): 14 láminas de 3072×1728 en `source_assets/references/saddle/` (fuera de git) y `Proyectos\tyrant_saddle.blend`, la base para modelar la silla: el dragón quieto en la pose de enlace, a la escala del juego (34 m de envergadura en el planeo), con el origen en `spine_02` (el pivote del juego) y el morro hacia −Y, y el piloto en su pose `ride`. Lee las texturas del proyecto de Unity (`../sky_apex_unity`).
+- Medidas de la espalda (m, desde `spine_02`; atrás +): zona sin púas de −1,8 a +1,0 (2,8 m de largo); entre las raíces de las alas, ~1,5 m de ancho en los hombros y ~1,1 en la cintura; el lomo está a +0,53 en el pivote, sube a +0,81 en los hombros y baja a +0,46 en la grupa. La membrana va pegada al costado de −1,8 a +0,5, hasta tocar el muslo: una cincha no puede rodear la barriga por ahí; pasa por delante de las alas (base del cuello) o por detrás (delante de la pata).
+- Posición propuesta del piloto, sin decidir por Jorge: cadera en +0,10 y asiento a +0,90 (unos 40 cm sobre el lomo), con las suelas rozando la espalda. Los ojos quedan en (−0,18; 1,74): donde la cámara de 1.ª persona de hoy a lo largo del dragón (−0,20), pero 46 cm más abajo (2,20).
+
 ## 9. Lecciones y errores resueltos
 
 - (v38) La cámara del juego va colgada del dragón (`dragon.add(camera)`): para distancias en el mundo, `camera.getWorldPosition`, no `camera.position`.
