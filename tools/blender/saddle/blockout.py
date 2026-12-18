@@ -75,20 +75,27 @@ def uv(view, p):
     x, y = {'side': (p.y - CY, p.z - CZ), 'top': (p.y - CY, -p.x), 'front': (p.x, p.z - CZ), 'rear': (-p.x, p.z - CZ)}[view]; return 0.5 + x / (672 * U), 0.5 + y / (378 * U)
 
 
+def warp(y, shift):
+    """Del volumen al dibujo: el capó se acorta y los manómetros se adelantan (shift, m)."""
+    return float(np.interp(y, (-1.424, -0.826 - shift, -0.50 - shift, -0.312), (-1.424, -0.826, -0.50, -0.312))) if -1.424 < y < -0.312 else y
+
+
+def fit(p, back, clear=CLEAR):
+    """El ajuste del morro y de la panza, después de leer el dibujo: el morro se acorta, lo de abajo sube hasta librar el lomo
+    (back: su altura en reposo; clear: el hueco que se deja) y lo de arriba sube un poco, solo por delante."""
+    y = -1.03 + (p.y + 1.03) * NOSE if p.y < -1.03 else p.y
+    if p.y > 0.1: return V(p)
+    zb, zt, w = at(BOTTOM, p.y), max(at(FACE, p.y), at(CREST, p.y) if p.y < -0.82 else 0), at(HALF, p.y); up = max(0.0, max(back(x, y) for x in np.linspace(-w, w, 5)) + at(clear, y) - zb) * min(1, max(0, (0.1 - p.y) / 0.25))
+    t = max(0.0, min(1.0, (p.z - zb) / max(0.05, zt - zb))); return V((p.x, y, p.z + up * (1 - t) + 0.055 * t * float(np.interp(y, (-1.25, -0.95), (1, 0)))))
+
+
 class Block:
     def __init__(self, tex, shift):
         self.tex, self.shift = tex, shift; self.col = bpy.data.collections.new('Saddle_Block'); bpy.context.scene.collection.children.link(self.col); self.out = []
 
-    def warp(self, y):
-        """Del volumen al dibujo: el capó se acorta y los manómetros se adelantan."""
-        s = self.shift; return float(np.interp(y, (-1.424, -0.826 - s, -0.50 - s, -0.312), (-1.424, -0.826, -0.50, -0.312))) if -1.424 < y < -0.312 else y
+    def warp(self, y): return warp(y, self.shift)
 
-    def fit(self, p):
-        """El ajuste del morro y de la panza, después de leer el dibujo: lo de abajo sube y lo de arriba, solo un poco, por delante."""
-        y = -1.03 + (p.y + 1.03) * NOSE if p.y < -1.03 else p.y
-        if p.y > 0.1: return p
-        zb, zt, w = at(BOTTOM, p.y), max(at(FACE, p.y), at(CREST, p.y) if p.y < -0.82 else 0), at(HALF, p.y); up = max(0.0, max(self.back(x, y) for x in np.linspace(-w, w, 5)) + at(CLEAR, y) - zb) * min(1, max(0, (0.1 - p.y) / 0.25))
-        t = max(0.0, min(1.0, (p.z - zb) / max(0.05, zt - zb))); return V((p.x, y, p.z + up * (1 - t) + 0.055 * t * float(np.interp(y, (-1.25, -0.95), (1, 0)))))
+    def fit(self, p): return fit(p, self.back)
 
     def add(self, name, vs, fs, views=None, mat=None, smooth=False, warp=(), move=None):
         """views: None = según hacia dónde mire cada cara. warp: en qué vistas se aplica el ajuste. move: función que lleva un punto al sitio del dibujo donde se lee."""
