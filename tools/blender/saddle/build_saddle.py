@@ -2,6 +2,8 @@
 (blockout.py): manómetros 19 cm más adelante, morro más corto y más alto, un puño por mano, asiento más estrecho entre los muslos y
 correas que esquivan las alas. Pedido por Jorge (18-dic): el morro bien apoyado en la espalda, sin el hueco de los concepts; por eso
 la base de cuero llega hasta la punta del morro, se calca a la piel del dragón y el casco se asienta encima.
+Cambios de Jorge tras probarla montada en Unity (18-dic): las correas de delante salen del chasis, de donde estaba la placa del 3 (que se
+quita), y solo quedan los dos medidores de los lados, vacíos (más adelante serán la Vida y la Energía).
   node tools/blender/run.mjs tools/blender/saddle/build_saddle.py -- [--draft] [--nosave] [--norender]   (construye, guarda y fotos de estudio)
   node tools/blender/run.mjs tools/blender/saddle/build_saddle.py -- --mounted [--draft] [--collide]     (con el piloto sobre el dragón)
   node tools/blender/run.mjs tools/blender/saddle/build_saddle.py -- --fp [--draft]                     (1.ª persona, con y sin casco)
@@ -112,12 +114,10 @@ def materials():
     M['quilt'] = mat_quilt('Leather_Quilted', (0.20, 0.040, 0.030), (0.045, 0.010, 0.008), cell=0.068)
     M['fur'] = W('Fur_Sheepskin', (0.55, 0.50, 0.42), (0.68, 0.63, 0.54), (0.16, 0.13, 0.10), 0.0, (0.95, 0.9, 1.0), mscale=10, ao=0.01, grime_k=0.5, tex='Fabric084', tscale=6.0,
                  tint=(1.75, 1.45, 1.02), tbump=1.0, twear=0.1, tbw=True)
-    M['enamel'] = K.mat_pbr('Enamel_White', (0.80, 0.78, 0.71), (0.62, 0.58, 0.50), 0.0, 0.22, 0.45, scale=60)
     M['black'] = K.mat_pbr('Black', (0.008, 0.007, 0.006), None, 0.0, 0.6)
     M['lamp'] = K.mat_pbr('Lamp_Amber', (1.0, 0.55, 0.15), None, 0.0, 0.15, emis=(1.0, 0.46, 0.08), estr=7.0)
     M['ember'] = K.mat_pbr('Furnace_Ember', (1.0, 0.30, 0.05), None, 0.0, 0.4, emis=(1.0, 0.26, 0.03), estr=3.2)
-    M['face'] = W('Gauge_Face', (0.86, 0.78, 0.58), (0.62, 0.52, 0.34), (0.2, 0.15, 0.09), 0.0, (0.4, 0.45, 0.6), mscale=140, wear_ramp=(0.6, 0.95), ao=0.004)
-    M['red'] = K.mat_pbr('Needle_Red', (0.70, 0.015, 0.008), None, 0.0, 0.3)
+    M['bowl'] = K.mat_pbr('Gauge_Bowl', (0.012, 0.011, 0.010), None, 0.2, 0.28)
     M['glass'] = K.mat_glass('Glass_Gauge', tint=(1.0, 0.98, 0.95), frac=0.0, fres=0.12)
     return M
 
@@ -277,20 +277,6 @@ class Builder:
                 arc = [(r * 1.10 * cos(a), r * 1.10 * sin(a)) for a in np.linspace(rad(15), rad(165), 11)]; arc += [(x * 0.9, y * 0.9) for x, y in arc[::-1]]   # visera
                 self.sweep('Lamp_Hood', [c + axis * 0.022, c - axis * 0.05], arc, 'gunmetal', ups=[V((0, 0, 1))] * 2, hull=True)
 
-    def plate3(self):
-        """La placa esmaltada con el 3 (Percival es Paladin 3)."""
-        for s in (1, -1):                                                                    # medida del concept: 10 × 8,5 cm, centro en y -0,888, z 0,936
-            p, n = self.side_pt(-0.888, 0.936, s, 0.004); M_ = K.basis(p, n, V((0, s, 0))); P = K.Parts(); P.box(M_, 0.094, 0.082, 0.006); self.parts_obj(P, 'Number_Plate', 'enamel', smooth=False, hull=True)
-            fr = [M_ @ V((0.051 * cos(a) / max(abs(cos(a)), abs(sin(a))), 0.045 * sin(a) / max(abs(cos(a)), abs(sin(a))), 0.002)) for a in np.linspace(0, 2 * pi, 41)]
-            self.sweep('Number_Frame', fr, K.prof_circle(0.005, 8), 'gold', hull=True)
-            R = K.Parts()
-            for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1)): R.rivet(M_ @ V((0.040 * a, 0.033 * b, 0.0035)), n, 0.0035)
-            self.parts_obj(R, 'Number_Rivets', 'gold', hull=True)
-            cu = bpy.data.curves.new('Num3', 'FONT'); cu.body = '3'; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.size = 0.078; cu.extrude = 0.0012
-            fo = bpy.data.objects.new('tmp3', cu); bpy.context.scene.collection.objects.link(fo); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(fo.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(fo); bpy.data.curves.remove(cu)
-            me.transform(M_ @ Matrix.Translation((0, 0, 0.0042))); me.materials.append(self.M['black'])
-            o = bpy.data.objects.new('Number_3', me); self.col.objects.link(o); o.parent = self.root; self.hull_group.append(o)
-
     def hub(self):
         """Rueda dentada del costado (de donde sale el brazo del puño): disco negro, aros de latón, buje y tornillos."""
         self.hub_c = {}
@@ -372,22 +358,18 @@ class Builder:
         h = self.hbv.ray_cast(V((x, y, 3)), V((0, 0, -1)))[0]; return h.z if h else 1.0
 
     # --------------------------------------------------------------- lo que va ya en su sitio
-    def gauge(self, c, n, r, up, needle=40, deep=0.05):
-        """Manómetro: caja de latón, esfera envejecida con escala de 270°, zona roja, aguja y cristal."""
-        M_ = K.basis(c, n, up); br, fc, bl, rd = K.Parts(), K.Parts(), K.Parts(), K.Parts()
-        br.cyl(M_ @ Matrix.Translation((0, 0, -deep / 2)), r * 1.02, r * 0.95, deep, 40)
-        pts = [M_ @ V((r * 1.0 * cos(a), r * 1.0 * sin(a), 0.002)) for a in np.linspace(0, 2 * pi, 49)]; vs, fs = K.sweep_geom(pts, [n] * len(pts), K.prof_halfround(r * 0.20, r * 0.10), caps=False); br.add(vs, fs)
-        fc.cyl(M_ @ Matrix.Translation((0, 0, 0.0005)), r * 0.88, r * 0.88, 0.002, 40)
-        for k in range(28):
-            th = -135 + 10 * k
-            if th > 135: break
-            big = (th + 135) % 45 == 0; a = rad(th); bl.box(M_ @ Matrix.Translation((r * (0.72 if big else 0.76) * cos(a), -r * (0.72 if big else 0.76) * sin(a), 0.0017)) @ Matrix.Rotation(-a, 4, 'Z'), r * (0.17 if big else 0.09), r * 0.03, 0.0008)
-        for th in range(84, 136, 3): a = rad(th); rd.box(M_ @ Matrix.Translation((r * 0.78 * cos(a), -r * 0.78 * sin(a), 0.0016)) @ Matrix.Rotation(-a, 4, 'Z'), r * 0.13, r * 0.06, 0.0006)
-        a = rad(needle); ax, ay = cos(a), -sin(a); px_, py_ = -ay, ax
-        rd.prism(M_, [(ax * r * 0.74, ay * r * 0.74), (px_ * r * 0.05, py_ * r * 0.05), (-ax * r * 0.2 + px_ * r * 0.07, -ay * r * 0.2 + py_ * r * 0.07), (-ax * r * 0.2 - px_ * r * 0.07, -ay * r * 0.2 - py_ * r * 0.07), (-px_ * r * 0.05, -py_ * r * 0.05)], 0.0022, 0.0030)
-        br.cyl(M_ @ Matrix.Translation((0, 0, 0.0034)), r * 0.07, r * 0.05, 0.002, 12)
-        self.parts_obj(br, 'Gauge_Case', 'gold'); self.parts_obj(fc, 'Gauge_Face', 'face'); self.parts_obj(bl, 'Gauge_Marks', 'black', smooth=False); self.parts_obj(rd, 'Gauge_Needle', 'red', smooth=False)
-        g = K.Parts(); g.cyl(M_ @ Matrix.Translation((0, 0, 0.0045)), r * 0.89, r * 0.89, 0.001, 40); self.parts_obj(g, 'Gauge_Glass', 'glass')
+    def gauge(self, c, n, r):
+        """Medidor vacío: caja de latón con su aro, cuenco oscuro y cristal abombado. Sin esfera ni aguja: más adelante se llenará y se vaciará
+        de arriba abajo, como las esferas de vida y maná de Diablo (Vida en verde, Energía en naranja; petición de Jorge, 18-dic)."""
+        M_ = K.basis(c, n, V((0, -1, 0))); seg = 48; ri, deep = r * 0.88, r * 0.80
+        def lathe(prof, name, mat):                                                          # superficie de revolución: (radio, altura) de fuera a dentro
+            vs = [M_ @ V((q * cos(a), q * sin(a), z)) for q, z in prof for a in np.linspace(0, 2 * pi, seg, endpoint=False)]
+            fs = ring_faces(len(prof), seg, caps=False); self.obj(name, vs, fs, mat, recalc=False)
+            me = self.parts[-1].data; me.update(); out = sum(1 for f in me.polygons if f.normal.dot(n) > 0)
+            if out < len(me.polygons) / 2: me.flip_normals()
+        lathe([(r * 0.95, -deep)] + [(r * 1.02, -0.004)] + [(r * (1.0 - 0.10 * cos(t)) + r * 0.0, r * 0.13 * sin(t)) for t in np.linspace(pi, 0, 11)] + [(ri, -r * 0.06)], 'Gauge_Case', 'gold')
+        lathe([(ri * cos(t) + 1e-5, -r * 0.06 - (deep - r * 0.08) * sin(t)) for t in np.linspace(0, pi / 2, 12)], 'Gauge_Bowl', 'bowl')
+        lathe([(ri * cos(t) + 1e-5, r * 0.02 + r * 0.26 * sin(t)) for t in np.linspace(0, pi / 2, 10)], 'Gauge_Glass', 'glass')
 
     def wheel(self, c, n, r):
         """Volante de válvula: aro, cinco radios y buje."""
@@ -396,13 +378,14 @@ class Builder:
         P.cyl(M_ @ Matrix.Translation((0, 0, -0.01)), r * 0.25, r * 0.2, 0.03, 16); P.cyl(M_ @ Matrix.Translation((0, 0, -0.04)), r * 0.12, r * 0.12, 0.05, 12); self.parts_obj(P, 'Valve_Wheel', 'gold')
 
     def cockpit(self):
-        """Manómetros inclinados hacia los ojos, volantes de válvula, pistones y la placa grabada del salpicadero."""
+        """Los dos medidores de los lados, inclinados hacia los ojos, volantes de válvula, pistones y el filo del salpicadero."""
         eye = V((0, -0.475, 1.568))
         for i, (px, py, r) in enumerate(GAUGES):
+            if i in (0, 1, 4, 5): continue                                                   # los del centro, fuera (Jorge, 18-dic): tapaban y no servían para nada
             y0, x = ty(px), tx(py); y = float(np.interp(y0, (-0.826, -0.50, -0.312), (-0.826 - SHIFT, -0.50 - SHIFT, -0.312))); z = self.top(x, y)
             if i < 6:
                 c = V((x, y, z)); n = (V((x * 0.3, 0, 0)) + (eye - c).normalized() * 0.6 + V((0, 0, 0.4))).normalized(); c = c + n * (0.022 + r * 0.55)
-                self.gauge(c, n, r, V((0, -1, 0)), needle=(30, -60, 75, 10, -20, 100)[i]); P = K.Parts(); P.cyl(K.basis(c - n * 0.05, n) @ Matrix.Translation((0, 0, -0.02)), r * 0.7, r * 0.85, 0.08, 24); self.parts_obj(P, 'Gauge_Pedestal', 'lacquer')
+                self.gauge(c, n, r); P = K.Parts(); P.cyl(K.basis(c - n * (r * 0.80 + 0.030), n), r * 0.7, r * 0.85, 0.062, 24); self.parts_obj(P, 'Gauge_Pedestal', 'lacquer')
             else: self.wheel(V((x, y, z + 0.035)), V((0, 0.25, 1)).normalized(), r * 0.95)
         P = K.Parts()                                                                        # pistones a los lados de los manómetros
         for s in (1, -1):
@@ -496,21 +479,69 @@ class Builder:
             for half in ([q for q in g if q.x > 0], [q for q in g if q.x < 0]):
                 if len(half) > 4: half = sorted(half, key=lambda q: q.y); self.sweep('Pad_Piping', half, K.prof_halfround(wd, 0.003), 'gold', ups=[self.back.normal(q.x, q.y) for q in half])
 
-    def straps(self):
-        """Correas: las de delante, en diagonal hasta el pecho, por delante de las alas; las de atrás, por detrás de la membrana. Hebillas de latón."""
+    def taut(self, pts, off=0.020, steps=400):
+        """Tensa una correa con los extremos fijos: se estira y lo que se mete en el dragón sale a la piel (off por encima, para que los bultos no asomen a lo ancho)."""
+        P = [p.copy() for p in pts]
+        for _ in range(steps):
+            Q = [P[0]] + [(P[i - 1] + P[i + 1]) / 2 for i in range(1, len(P) - 1)] + [P[-1]]
+            for i in range(1, len(Q) - 1):
+                c, n, _, d = self.back.bv.find_nearest(Q[i])
+                if c is not None and (Q[i] - c).dot(n) < off: Q[i] = c + n * off
+            P = Q
+        return P
+
+    def buckle(self, name, p, u, d):
+        Mb = K.basis(p + u * 0.006, u, d); B = K.Parts()
+        for a, b, sx, sy_ in ((0, 0.026, 0.07, 0.008), (0, -0.026, 0.07, 0.008), (0.031, 0, 0.008, 0.06), (-0.031, 0, 0.008, 0.06)): B.box(Mb @ Matrix.Translation((b, a, 0)), sy_, sx, 0.007)
+        B.box(Mb @ Matrix.Translation((0, 0.0, 0.002)), 0.006, 0.05, 0.004); return self.parts_obj(B, name, 'gold', smooth=False)
+
+    def follow(self, o, values):
+        """Cuánto sigue cada vértice a la piel del dragón (0: va con el chasis; 1: con la piel); lo lee export_saddle.py."""
+        a = o.data.attributes.new('Follow', 'FLOAT', 'POINT'); a.data.foreach_set('value', [float(v) for v in values])
+
+    def front_straps(self):
+        """Las de delante, ancladas al chasis donde estaba la placa del 3 (Jorge, 18-dic): placa de pavón con marco de latón, pasador y correa tensa
+        que salta al hombro y baja por el pecho, por delante del ala. Así, arriba van con la silla y solo abajo con el dragón."""
         for s in (1, -1):
-            for path, buck in ((((0.30, -0.62), (0.52, -1.15), (0.80, -1.85)), 0.30), (((0.28, 0.36), (0.50, 0.56), (0.80, 0.62)), 0.55)):      # (x, y): las del ensayo con el piloto
-                c = K.resample(K.catmull([V((s * x, y, 0)) for x, y in path], 10), 60); pts, ups = [], []
-                for p in c:
-                    on = abs(p.x) < self.padw(p.y) - 0.01; z = self.back(p.x, p.y) + T + 0.004 if on else self.back.wide(p.x, p.y) + 0.006; pts.append(V((p.x, p.y, z))); ups.append(self.back.normal(p.x, p.y) if on else V((0, 0, 1)))
-                for i in range(1, len(pts) - 1): pts[i].z = max(pts[i].z, (pts[i - 1].z + pts[i + 1].z) / 2 - 0.004)
-                self.sweep('Strap', pts, K.prof_rect(0.05, 0.0, 0.0045, 0.0015), 'strap', ups=ups)
-                k = int(len(pts) * buck); p, d, u = pts[k], (pts[k + 1] - pts[k - 1]).normalized(), ups[k]; Mb = K.basis(p + u * 0.006, u, d); B = K.Parts()
-                for a, b, sx, sy_ in ((0, 0.026, 0.07, 0.008), (0, -0.026, 0.07, 0.008), (0.031, 0, 0.008, 0.06), (-0.031, 0, 0.008, 0.06)): B.box(Mb @ Matrix.Translation((b, a, 0)), sy_, sx, 0.007)
-                B.box(Mb @ Matrix.Translation((0, 0.0, 0.002)), 0.006, 0.05, 0.004); self.parts_obj(B, 'Strap_Buckle', 'gold', smooth=False)
+            p, n = self.side_pt(-0.888, 0.936, s, 0.004); p = self.place(p); M_ = K.basis(p, n, V((0, s, 0)))
+            P = K.Parts(); P.box(M_, 0.094, 0.082, 0.006); self.parts_obj(P, 'Anchor_Plate', 'gunmetal', smooth=False)
+            fr = [M_ @ V((0.051 * cos(a) / max(abs(cos(a)), abs(sin(a))), 0.045 * sin(a) / max(abs(cos(a)), abs(sin(a))), 0.002)) for a in np.linspace(0, 2 * pi, 41)]; self.sweep('Anchor_Frame', fr, K.prof_circle(0.005, 8), 'gold')
+            R = K.Parts()
+            for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1)): R.rivet(M_ @ V((0.038 * a, 0.031 * b, 0.0035)), n, 0.0048)
+            self.parts_obj(R, 'Anchor_Rivets', 'gold')
+            pin = p + n * 0.026; air = V((0.30 * s, -0.27, -0.19)); run = (air - n * air.dot(n)).normalized(); ax = n.cross(run).normalized()      # el pasador, de través a la correa
+            H = K.Parts()
+            for k in (1, -1):
+                H.box(K.basis(p + ax * 0.034 * k + n * 0.015, n, run), 0.026, 0.006, 0.032); H.cyl(K.basis(p + ax * 0.034 * k + n * 0.029, ax), 0.013, 0.013, 0.006, 20)
+            H.cyl(K.basis(pin, ax), 0.0055, 0.0055, 0.086, 14); self.parts_obj(H, 'Anchor_Hinge', 'gold', smooth=False)
+            self.sweep('Anchor_Loop', [pin - ax * 0.025, pin + ax * 0.025], K.prof_circle(0.0115, 20), 'strap')
+            path = [V((0.245 * s, -0.91, 0.94)), V((0.40 * s, -1.04, 0.85)), V((0.54 * s, -1.18, 0.78)), V((0.64 * s, -1.42, 0.72)), V((0.72 * s, -1.66, 0.60))]      # al hombro y, después, pecho abajo
+            for z in (0.45, 0.30, 0.12, -0.08, -0.28, -0.46): h = self.back.bv.ray_cast(V((0.75 * s, -3.2, z)), V((0, 1, 0))); path.append(h[0] + h[1] * 0.006)
+            path[0] = pin + n * 0.0085; path.append(path[-1] + V((0, 0.05, -0.10)))            # (el final se mete en la piel: no se ve cortada)
+            pts = K.resample(self.taut(K.resample(K.catmull(path, 10), 90)), 90); near = [self.back.bv.find_nearest(q) for q in pts]
+            touch = next(i for i in range(8, len(pts)) if near[i][3] < 0.024)                                        # donde toca al dragón
+            ups = [(n * (1 - t) + nr[1] * t).normalized() for nr, t in zip(near, (sstep(0, touch, i) for i in range(len(pts))))]
+            for _ in range(6): ups = [ups[0]] + [(ups[i - 1] + ups[i] * 2 + ups[i + 1]).normalized() for i in range(1, len(ups) - 1)] + [ups[-1]]
+            o = self.sweep('Strap_Front', pts, K.prof_rect(0.05, 0.0, 0.0045, 0.0015), 'strap', ups=ups); nv = len(o.data.vertices) // len(pts)
+            d = [0.0]
+            for i in range(1, len(pts)): d.append(d[-1] + (pts[i] - pts[i - 1]).length)
+            f = [min(1.0, x / d[touch]) for x in d]; self.follow(o, [f[i // nv] for i in range(len(o.data.vertices))])
+            k = next(i for i in range(len(pts)) if d[i] > 0.36 * d[touch]); fu = K.frames(pts, ups)[k]; b = self.buckle('Strap_Front_Buckle', pts[k], fu[1], fu[0]); self.follow(b, [f[k]] * len(b.data.vertices))
+            C.info('correa delantera %+d: toca al dragón a %.2f m del chasis, en %s; largo %.2f m' % (s, d[touch], tuple(round(x, 2) for x in pts[touch]), d[-1]))
+
+    def straps(self):
+        """Las de atrás, por detrás de la membrana, con su hebilla de latón; las de delante, en front_straps."""
+        self.front_straps()
+        for s in (1, -1):
+            c = K.resample(K.catmull([V((s * x, y, 0)) for x, y in ((0.28, 0.36), (0.50, 0.56), (0.80, 0.62))], 10), 60); pts, ups = [], []      # (x, y): las del ensayo con el piloto
+            for p in c:
+                on = abs(p.x) < self.padw(p.y) - 0.01; z = self.back(p.x, p.y) + T + 0.004 if on else self.back.wide(p.x, p.y) + 0.006; pts.append(V((p.x, p.y, z))); ups.append(self.back.normal(p.x, p.y) if on else V((0, 0, 1)))
+            for i in range(1, len(pts) - 1): pts[i].z = max(pts[i].z, (pts[i - 1].z + pts[i + 1].z) / 2 - 0.004)
+            self.sweep('Strap_Rear', pts, K.prof_rect(0.05, 0.0, 0.0045, 0.0015), 'strap', ups=ups)
+            k = int(len(pts) * 0.55); self.buckle('Strap_Rear_Buckle', pts[k], ups[k], (pts[k + 1] - pts[k - 1]).normalized())
 
     def build(self):
-        self.hull(); self.cowl(); self.beak(); self.grille(); self.lamps(); self.plate3(); self.hub(); self.furnace(); self.trims(); self.plumbing()
+        self.hull(); self.cowl(); self.beak(); self.grille(); self.lamps(); self.hub(); self.furnace(); self.trims(); self.plumbing()
         self.pad(); self.apply_fit(); self.skirt(); self.cockpit(); self.handles(); self.seat(); self.pegs(); self.straps()
         objs = [o for o in self.col.objects if o.type == 'MESH']; C.info('silla: %d piezas, %d triángulos' % (len(objs), C.triangulos(objs)))
         return objs

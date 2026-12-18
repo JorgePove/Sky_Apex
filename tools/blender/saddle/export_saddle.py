@@ -1,8 +1,9 @@
 """Silla de montar: la v1 (saddle.blend) para Unity, bloque 1 (18-dic-2026): verla en el juego tal cual, con colores planos, antes de hornear.
   node tools/blender/run.mjs tools/blender/saddle/export_saddle.py
 Lee <BLENDER_PROYECTOS>/saddle.blend (no lo cambia) y deja allí:
-  saddle_v1.fbx   una sola malla («TyrantSaddle») con todas las piezas, un material por cada uno de la v1, normales y dos UV:
-                  la 0, la de la pieza (o ceros) y la 1, «Attach»: u = número de pieza, v = cómo va sujeta (ver MODES).
+  saddle_v1.fbx   una sola malla («TyrantSaddle») con todas las piezas, un material por cada uno de la v1, normales y tres UV:
+                  la 0, la de la pieza (o ceros); la 1, «Attach»: u = número de pieza, v = cómo va sujeta (ver MODES); y la 2, «Follow»:
+                  u = cuánto sigue a la piel del dragón (solo «tether»).
   saddle_v1.json  las piezas (nombre, modo), los colores planos de cada material y medidas del Tyrant en reposo para comprobar en Unity
                   que los dos marcos casan (caja y altura del lomo en unos puntos).
 Los pesos no se calculan aquí: los pone el constructor de Unity (TyrantSaddleBuilder) con la piel del Tyrant de Unity.
@@ -16,12 +17,13 @@ import common as C
 BLEND = os.path.join(C.PROYECTOS, 'saddle.blend'); FBX = os.path.join(C.PROYECTOS, 'saddle_v1.fbx'); JSON = os.path.join(C.PROYECTOS, 'saddle_v1.json')
 
 # cómo va sujeta cada pieza (v de la UV «Attach»); lo que no esté aquí, rígido
-MODES = ('rigid', 'pad', 'shell', 'strap')
+MODES = ('rigid', 'pad', 'shell', 'strap', 'tether')
 #  rigid: pesos fijos para toda la pieza (los de la espalda bajo su centro): no se deforma, va «por tramos» como una armadura
 #  pad:   la base de cuero y lo que va cosido a ella: los pesos de la piel justo debajo de cada vértice (sigue a la piel)
 #  shell: piezas largas apoyadas en la base (casco, faldones, molduras, remaches): pesos de la espalda bajo cada vértice, suavizados
 #  strap: las cinchas, que bajan por los costados: los pesos de la piel más cercana en 3D
-PREFIX = (('Pad_', 'pad'), ('Strap', 'strap'), ('Saddle_Hull', 'shell'), ('Hull_Skirt', 'shell'), ('Hull_Trim', 'shell'), ('Hull_Rivets', 'shell'),
+#  tether: las correas de delante, ancladas al chasis (18-dic): arriba van con la silla y, hacia abajo, cada vez más con la piel (atributo «Follow»)
+PREFIX = (('Pad_', 'pad'), ('Strap_Front', 'tether'), ('Strap', 'strap'), ('Saddle_Hull', 'shell'), ('Hull_Skirt', 'shell'), ('Hull_Trim', 'shell'), ('Hull_Rivets', 'shell'),
           ('Deck_Trim', 'shell'), ('Cowl_Rivets', 'shell'))
 
 # colores planos de los materiales de la v1 (build_saddle.materials: mezcla del color base y el gastado; color lineal; rugosidad media)
@@ -38,13 +40,11 @@ FLAT = {
     'Leather_Oxblood':  dict(color=(0.20, 0.047, 0.035), metal=0.0, rough=0.5),
     'Leather_Quilted':  dict(color=(0.20, 0.040, 0.030), metal=0.0, rough=0.5),
     'Fur_Sheepskin':    dict(color=(0.59, 0.54, 0.46), metal=0.0, rough=0.95),
-    'Enamel_White':     dict(color=(0.80, 0.78, 0.71), metal=0.0, rough=0.25),
     'Black':            dict(color=(0.008, 0.007, 0.006), metal=0.0, rough=0.6),
     'Lamp_Amber':       dict(color=(1.0, 0.55, 0.15), metal=0.0, rough=0.15, emission=(1.0, 0.46, 0.08), emission_strength=4.0),
     'Furnace_Ember':    dict(color=(1.0, 0.30, 0.05), metal=0.0, rough=0.4, emission=(1.0, 0.26, 0.03), emission_strength=3.0),
-    'Gauge_Face':       dict(color=(0.80, 0.71, 0.51), metal=0.0, rough=0.45),
-    'Needle_Red':       dict(color=(0.70, 0.015, 0.008), metal=0.0, rough=0.3),
-    'Glass_Gauge':      dict(color=(1.0, 0.98, 0.95), metal=0.0, rough=0.05, alpha=0.12),
+    'Gauge_Bowl':       dict(color=(0.012, 0.011, 0.010), metal=0.2, rough=0.28),
+    'Glass_Gauge':      dict(color=(0.0015, 0.0015, 0.0015), metal=0.0, rough=0.05, alpha=0.10),      # (claro, al sol parecía una esfera blanca: oscuro se lee vacío)
 }
 
 
@@ -63,6 +63,9 @@ def main():
         while len(me.uv_layers) > 1: me.uv_layers.remove(me.uv_layers[-1])
         if not me.uv_layers: me.uv_layers.new(name='UVMap')
         me.uv_layers[0].name = 'UVMap'; at = me.uv_layers.new(name='Attach'); data = [i, MODES.index(mode)] * len(me.loops); at.data.foreach_set('uv', data)
+        fa = me.attributes.get('Follow'); f = [a.value for a in fa.data] if fa else None
+        if mode == 'tether' and f is None: raise SystemExit('%s: sin «Follow»' % o.name)
+        fo = me.uv_layers.new(name='Follow'); fo.data.foreach_set('uv', [c for l in me.loops for c in (f[l.vertex_index] if f else 0.0, 0.0)])
         ob = bpy.data.objects.new('P_%03d' % i, me); sc.collection.objects.link(ob); copies.append(ob)
     for o in bpy.context.view_layer.objects: o.select_set(False)
     for o in copies: o.select_set(True)
