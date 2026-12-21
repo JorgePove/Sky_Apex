@@ -1,6 +1,6 @@
 # Academia de Pilotos: «Primer vuelo»
 
-Versión 2, aprobada por Jorge el 21-dic-2026. Se hace en Unity por entregas: la 1 (entrada de cine, panel de teclas y fase 1) está hecha (cs:197); faltan las fases 2 a 5, el cierre, los vídeos de los paneles y las voces de Seraphin. Sustituye a las 7 lecciones con aros por **una sola misión de unos 18 minutos**.
+Versión 2, aprobada por Jorge el 21-dic-2026. Se hace en Unity por entregas: la 1 (entrada de cine, panel de teclas y fase 1; cs:197) está jugada y aprobada («Me parece bien todo») y la 2 (fases 2 y 3; cs:198, 22-dic) está hecha, sin jugar; faltan las fases 4 y 5, el cierre, los vídeos de los paneles y las voces de Seraphin. Frases añadidas en la entrega 2, sin aprobar: «Mantenlo y deja que corra.» (si no hace el boost), «Al sur, Predator. Sigue la marca.» (mientras llega al carguero o al puesto) y «Para del todo, Predator. Quieto en el aire.» (si no hace el hover). Sustituye a las 7 lecciones con aros por **una sola misión de unos 18 minutos**.
 
 ## 1. La idea
 
@@ -442,7 +442,7 @@ Fundido y resultados: «Academia de Pilotos superada».
 - Los 5 vídeos, grabados de nuevo con la silla, el piloto y el HUD actuales.
 
 **Entregas, para que juegues cada una antes de la siguiente:**
-1. Entrada de cine, panel de teclas y fase 1.
-2. Fases 2 y 3.
+1. Entrada de cine, panel de teclas y fase 1 (hecha, aprobada).
+2. Fases 2 y 3 (hecha, cs:198, sin jugar).
 3. Fases 4 y 5.
 4. Cierre, vídeos de los paneles, menú y ajuste de ritmo.
