@@ -453,11 +453,15 @@ class Builder:
             B.cyl(K.basis(e1, V((s, 0, 0))), 0.019, 0.019, 0.03, 16); B.cyl(K.basis(e0, V((s, 0, 0))), 0.022, 0.022, 0.03, 16)
             self.parts_obj(P, 'Peg_Tread', 'steel', smooth=False); self.parts_obj(B, 'Peg_Brass', 'gold', smooth=False)
 
-    def pad(self):
-        """La base: cuero calcado a la piel, que llega hasta la punta del morro, con borde de borrego y dos vivos dorados."""
+    def outline(self):
+        """El contorno de la base en planta (medio ancho por y): padw."""
         W = np.array(((-1.64, 0.0), (-1.60, 0.07), (-1.52, 0.15), (-1.40, 0.225), (-1.25, 0.285), (-1.10, 0.305), (-0.95, 0.295), (-0.82, 0.300), (-0.692, 0.330), (-0.576, 0.429), (-0.448, 0.487),
                       (-0.306, 0.493), (-0.180, 0.450), (-0.062, 0.410), (0.131, 0.435), (0.336, 0.465), (0.516, 0.39), (0.593, 0.262), (0.65, 0.13), (0.70, 0.0)))
         c = K.catmull([V((w, y, 0)) for y, w in W], 8); ys = np.array([p.y for p in c]); ws = np.array([max(0.0, p.x) for p in c]); self.padw = lambda y: float(np.interp(y, ys, ws))
+
+    def pad(self):
+        """La base: cuero calcado a la piel, que llega hasta la punta del morro, con borde de borrego y dos vivos dorados."""
+        self.outline()
         st = np.linspace(-1.636, 0.696, 180); m = 40; vs = []
         for top in (0, 1):
             for y in st:
