@@ -1,13 +1,13 @@
 # Academia de Pilotos: «Primer vuelo»
 
-Versión 4, del 22-dic-2026 (segunda tanda de ajustes de Jorge de ese día). Lo que cambia:
+Versión 5, del 22-dic-2026 (tercera tanda de ese día): las fases 4 y 5 y el cierre, ya hechos, con lo que se ajustó al construirlos, y tres retoques de Jorge: en picado se pasa de 1000 km/h sin llegar al boost, las teclas de esquivar no salen hasta que Seraphin pide el lado, y la Energía se ilumina al usar el boost. De la versión 4 (la segunda tanda) sigue en pie:
 - **El combate es una lección práctica, sin ataque corsario.** Los blancos son ilusiones arcanas que conjura la Academia.
 - **Las teclas se dan por hechas al pulsarlas**, no al notarse lo que hacen.
-- **El vuelo nuevo, sin barra de throttle**: sin tocar nada, 600 km/h; con W, hasta 1000; con boost, hasta 1600; con S, hasta 100, y ahí se queda en hover. Primero se enseña a frenar y luego a acelerar.
+- **El vuelo nuevo, sin barra de throttle**: sin tocar nada, 600 km/h; con W, hasta 1000; en picado, hasta 1250; con boost, hasta 1600; con S, hasta 100, y ahí se queda en hover. Primero se enseña a frenar y luego a acelerar.
 - **Un plano nuevo en la entrada**, que presenta a Volger y a Radiant con su cartel.
 - **La misma música** de principio a fin: el tema de la Academia.
 
-Se hace en Unity por entregas: la 1 (entrada de cine, panel de teclas y fase 1; cs:197) está jugada y aprobada; la 2 (fases 2 y 3; cs:198) y los ajustes del 22-dic (cs:199), jugados; esta versión, la fase 1 y el combate rehecho, en el cs:200 (sin jugar). Faltan las fases 4 y 5, el cierre, los vídeos de los paneles y las voces de Seraphin. Sustituye a las 7 lecciones con aros por **una sola misión de unos 18 minutos**.
+Se hace en Unity por entregas: la 1 (entrada de cine, panel de teclas y fase 1; cs:197) está jugada y aprobada; la 2 (fases 2 y 3; cs:198) y los ajustes del 22-dic (cs:199) y la fase 1 y el combate rehechos (cs:200), jugados («de momento está perfecto»); las fases 4 y 5, el cierre y los tres retoques, en el cs:201 (sin jugar). Faltan los vídeos de los paneles (los de ahora son los del tutorial antiguo) y las voces de Seraphin. Sustituye a las 7 lecciones con aros por **una sola misión de unos 18 minutos**.
 
 ## 1. La idea
 
@@ -53,6 +53,7 @@ Salen en dos sitios a la vez (el centro, desde el 22-dic):
 - **Se ponen en verde al usar el control 1 o 2 segundos** (22-dic), aunque lo que se pide lleve un rato más: 1,2 s de W o de S, un segundo con el morro arriba, tres disparos... El marco se queda verde 0,5 s y se van con el glitch del HUD.
 - Si el paso se pasa sin hacerlo, o se resuelve de otra manera, se van con el glitch y sin verde.
 - Las ayudas (Nivelar, Acelerar y frenar al subir, Esquivar en el combate) no salen aquí.
+- En los pasos con panel salen al cerrarlo, no antes: hasta entonces, ese control tampoco funciona.
 
 **En la esquina de abajo a la izquierda, la de los objetivos.** La chuleta.
 - Con objetivo, este va arriba y las teclas debajo.
@@ -68,7 +69,7 @@ Salen en dos sitios a la vez (el centro, desde el 22-dic):
 - **Controles:** los de vuelo funcionan todos desde el principio. Las armas y absorber aire se abren cuando toca.
 - **Si se queda parado en el aire sin querer** (frenar del todo deja a Volger en hover) y el paso se hace volando, el paso espera y Seraphin le enseña a salir: «¿Ves? Si frena del todo, se queda quieto en el aire. Púlsalo y volverá a volar.» con `[Ctrl izq. · B] Volver a volar` en el centro. La frase, solo la primera vez; las teclas, siempre. Si va frenando y ya casi está parado cuando toca el paso siguiente, el paso espera a que se pare o suelte la tecla.
 - **Al caer:** fundido corto y vuelta al principio de ese paso, con lo ya destruido, destruido. Seraphin: «No pasa nada. Respira, y vamos otra vez.» Nunca hay «misión fallida». Tras dos caídas seguidas, el daño enemigo baja a la mitad hasta el siguiente punto de control.
-- **HUD:** la primera vez que importa SPEED, ALT, Vida, Energía, brújula o minimapa, esa pieza late en dorado un momento.
+- **HUD:** la primera vez que importa SPEED, ALT, Vida, Energía, brújula o minimapa, esa pieza late en dorado un momento. Con el boost y con el rayo, la barra de Energía crece y se enmarca mientras se vacía (22-dic).
 - **Objetivos:** solo los del combate («Destruye las torres 1/3»). A volar se aprende sin objetivos.
 - **Música:** el tema de la Academia, de principio a fin.
 
@@ -81,11 +82,11 @@ Salen en dos sitios a la vez (el centro, desde el 22-dic):
 | 4. Rayo de fuego | 5.1 | Energía llena, carga y un solo uso |
 | 5. Absorber aire | 5.2 | Cambias Vida por Energía |
 
-Desde la pausa se pueden volver a ver los que ya hayan salido.
+Desde la pausa se pueden volver a ver los que ya hayan salido, del último al primero.
 
 ## 4. Recorrido por la isla
 
-Todo seguido, sin recolocar al jugador entre pasos.
+Todo seguido, sin recolocar al jugador entre pasos (solo al caer y en el plano de cierre).
 
 | Fase | Dónde | Duración estimada | Blancos (ilusiones) |
 |---|---|---|---|
@@ -93,9 +94,9 @@ Todo seguido, sin recolocar al jugador entre pasos.
 | 1. Primer vuelo | Bahía del norte (10 × 7 km de mar abierto) | 4:00 | — |
 | 2. Blancos en el aire | Cruce de la isla y ría del este | 3:00 | 2 dirigibles, de uno en uno |
 | 3. Blancos en tierra | Llanura y playa del sureste | 3:30 | 3 torres y 300 soldados |
-| 4. Guiadas y duelo | Mar del sur | 3:30 | 2 dirigibles y 1 dragón |
-| 5. Todo a la vez | Mar del sur | 3:30 | 4 dirigibles; luego 3 y 1 dragón |
-| Cierre | Mar del sur | 0:30 | — |
+| 4. Guiadas y duelo | Donde esté: aparecen delante de él | 3:30 | 2 dirigibles y 1 dragón |
+| 5. Todo a la vez | Donde esté: aparecen delante de él | 3:30 | 4 dirigibles; luego 3 y 1 dragón |
+| Cierre | Mar del este, hacia el sol | 0:30 | — |
 
 **Antes de la misión** no cambia nada: la Guarida del Dragón, con los colores y los ajustes de sensibilidad.
 
@@ -195,7 +196,8 @@ Diez segundos sin radio, para probar las dos. Desde aquí la cámara es cosa del
 > **Seraphin:** «¡Derecha!»
 > **Seraphin:** «¡Izquierda!»
 
-`Panel: [A] [D] · LB RB  Esquivar` (y luego, solo la tecla del lado que pide) · en verde: al esquivar
+`Panel: [D] · RB  Esquivar`, con «¡Derecha!», y luego `[A] · LB  Esquivar`, con «¡Izquierda!» · en verde: al esquivar
+Mientras lo explica no hay teclas en pantalla: la primera sale cuando dice el lado (22-dic, Jorge).
 - **Se detecta:** una esquiva a cada lado.
 - **Si va al lado contrario:** «Casi. Hacia el otro lado, Radiant.»
 - **Si tarda:** «De golpe, como si esquivaras un puñetazo. Tú puedes.»
@@ -309,27 +311,32 @@ Vídeo: el dragón entra bajo, vuela recto y barre la fila con el fuego.
 
 ---
 
-> **Hasta aquí está hecho.** Lo que sigue es el plan, ya sin corsarios: lo repasamos contigo antes de hacerlo.
-
 ## 9. Fase 4 · Guiadas y duelo
 
+Hecha en el cs:201 (22-dic). Los blancos aparecen siempre delante del jugador, esté donde esté, y dentro del área de la misión.
+
 ### 4.1 Los que se alejan: grupo 2 y guiadas · PANEL 2
-Dos dirigibles aparecen mar adentro, a 2,5 km, y se alejan. Objetivo: «Alcánzalos (0/2)».
+Dos dirigibles aparecen a 2,5 km y se alejan. Objetivo: «Alcánzalos (0/2)».
 > **Seraphin:** «Dos más, y esta vez se alejan. Están lejos para el disparo, pero Volger tiene algo perfecto para esto.»
 
-**PANEL 2 · Grupo 2: guiadas**
+**PANEL 2 · Grupo 2: guiadas** (al acabar la frase)
 Vídeo: gira la mira, el marco se pone rojo y la guiada persigue al dirigible.
 *«Cambia al grupo 2. Lleva la mira cerca del blanco hasta que su marco se ponga rojo y dispara: la guiada lo persigue sola. Tienes dos, y vuelven en 5 s. Para volver al disparo y la llamarada, cambia otra vez.»*
 
-`Panel: [ratón, rueda · cruceta →] Cambiar de grupo` · `[ratón, clic izq. · RT] Lanzar guiada` · `[ratón, clic central · Y] Elegir otro blanco`
+`Panel: [ratón, rueda · cruceta →] Cambiar de grupo` · `[ratón, clic izq. · RT] Lanzar guiada` · ayuda: `[ratón, clic central · Y] Elegir otro blanco` · en verde: al lanzar una · laten los iconos de las armas
 - **Se detecta:** los dos caen. Aparte, se apunta si alguna guiada ha dado.
-- **Si dispara sin fijar:** «Con calma, espera al rojo. Sin fijar, no sale.»
+- **Si tarda y aún no ha lanzado ninguna:** «Segundo grupo, Radiant. Apunta, espera al rojo y suéltala.»
+- **Si dispara dos veces sin fijar:** «Con calma, espera al rojo. Sin fijar, no sale.»
 - **Al lograrlo con guiadas:** «Una para cada uno. Así da gusto.»
 - **Al lograrlo a la carrera, con el disparo:** «¡Cazados a la carrera! Eso también vale. Las guiadas, para el próximo.»
+- **Uno de cada:** «Los dos, fuera. Y ya sabes lo que hace una guiada.»
 
 ### 4.2 Ahora te fijan a ti: esquivar una guiada · PANEL 3
-Una luz dibuja un dragón delante, a 1,8 km y a un lado.
+Una luz dibuja un dragón justo delante, a un lado: vuela con el jugador, a unos 120 m, y ruge. (A 1,8 km, como estaba pensado, era un punto: no se veía aparecer.)
 > **Seraphin:** «Y ahora, al revés: te toca esquivar. Te presento a tu rival de hoy.»
+
+El rival mete el turbo, se aleja y, a 1,7 km, se da la vuelta.
+> **Seraphin:** «Se aleja para atacarte. Calma: sigue tu rumbo.»
 
 Salta «TE ESTÁN FIJANDO» y Volger gruñe.
 > **Seraphin:** «Te está fijando, Radiant.»
@@ -340,25 +347,30 @@ Lanza la guiada. Con ella ya en el aire, el juego se congela.
 Vídeo: la guiada llega, el dragón esquiva en el último momento y ella pasa de largo.
 *«Es más rápida que tú: huir no sirve. Deja que se acerque y esquiva cuando la tengas encima, a menos de 300 m. Si te adelantas, corrige y te da.»*
 
-`Panel: [A] [D] · LB RB  Esquivar`
-
-Al volver, la guiada sigue su camino.
+Al volver, la guiada sigue su camino. Las teclas, de momento, solo en la esquina.
 > **Seraphin:** «Estoy contigo. Espera... espera...»
 > **Seraphin:** «¡AHORA!»
 
-El «¡AHORA!» corta lo que esté sonando, sale justo a 300 m y las teclas laten.
-- **Se detecta:** la guiada se pierde sin darte.
-- **Si te da:** «Te ha dado, pero sigues en el aire. Espera a tenerla encima y quiebra de golpe.» El dragón lanza otra a los 8 s. A la tercera, la misión sigue.
+`Panel: [A] [D] · LB RB  Esquivar` · en el centro, y latiendo, solo con el «¡AHORA!» · en verde: al esquivar
+
+El «¡AHORA!» corta lo que esté sonando y sale justo antes de los 300 m, contando con lo que se tarda en reaccionar.
+- **Se detecta:** la guiada se pierde sin darte. A menos de 300 m, esquivar funciona siempre: antes, viniendo de frente, a veces te alcanzaba igual (arreglado para todo el juego).
+- **Si te da:** «Te ha dado, pero sigues en el aire. Espera a tenerla encima y quiebra de golpe.» El dragón lanza otra a los 5 s.
+- **Si te da por adelantarte:** «Te has adelantado, y ha corregido. Aguanta hasta oírme y quiebra de golpe.»
+- **La segunda vez:** «Casi. Viene otra: cuando me oigas, no lo pienses.»
+- **A la tercera, la misión sigue:** «Al principio cuesta, y es normal. Ya has visto el momento: te saldrá.»
 - **Al lograrlo:** «¡Justo a tiempo! Qué sangre fría.»
 
+Mientras dura la lección se le puede disparar, pero no baja de la mitad de la Vida.
+
 ### 4.3 El duelo: mirar al blanco
-El mismo dragón entra a combatir y te rodea. Mirarlo sin perder el rumbo es lo único nuevo. Objetivo: «Vence al dragón».
+El mismo dragón entra a combatir, con toda la Vida, y te rodea. Mirarlo sin perder el rumbo es lo único nuevo. Objetivo: «Vence al dragón».
 > **Seraphin:** «Te va a dar vueltas para que lo pierdas. No le quites ojo y lo tendrás.»
 
-`Panel: [F, mantener · Y] Mirar al blanco` · `[ratón, rueda · cruceta →] Cambiar de grupo` · `[ratón, clic izq. · RT] Disparo o guiada`
-- **Se detecta:** 1,5 s mirándolo mientras se mueve. Si lo derriba sin usarlo, también vale.
+`Panel: [F, mantener · Y] Mirar al blanco` · ayuda: `[ratón, rueda · cruceta →] Cambiar de grupo` · `[ratón, clic izq. · RT] Disparo o guiada` · en verde: 1,4 s mirándolo
+- **Se detecta:** 1,4 s mirándolo mientras se mueve. Si lo derriba sin usarlo, también vale.
 - **Si tarda, y lo tiene fuera de la pantalla:** «No lo tienes a la vista. Búscalo con calma.»
-- **Al lograrlo:** «Ahí lo tienes. Ahora es tuyo.»
+- **Al lograrlo:** «Ahí lo tienes. Ahora es tuyo.» (Si ya lo ha derribado, se la calla.)
 
 Después aconseja según lo que pase, una frase cada 8 s como mucho:
 
@@ -369,13 +381,15 @@ Después aconseja según lo que pase, una frase cada 8 s como mucho:
 | Esquiva tu guiada | «La ha esquivado. Los buenos saben hacerlo, y tú también. Otra.» |
 | Tienes poca Vida | «Volger está herido. Aléjate un poco y deja que se recupere: no hay prisa.» |
 
-- **Al derribarlo:** se deshace en luz y Volger ruge. «Dragón abatido. Era una ilusión, pero volaba como uno de verdad. Y tú, mejor.»
+- **Al derribarlo:** se deshace en luz, de la cola al morro, y Volger ruge. «Dragón abatido. Era una ilusión, pero volaba como uno de verdad. Y tú, mejor.»
 
 **Punto de control:** «Duelo ganado».
 
 ---
 
 ## 10. Fase 5 · Todo a la vez
+
+Hecha en el cs:201 (22-dic).
 
 ### 5.1 Cuatro en línea: el rayo · PANEL 4
 Cuatro dirigibles aparecen en línea, a 4 km y de proa. De frente no pueden dispararte. Objetivo: «Derriba los cuatro (0/4)».
@@ -386,23 +400,29 @@ Cuatro dirigibles aparecen en línea, a 4 km y de proa. De frente no pueden disp
 Vídeo: el dragón vuela de frente a la fila, carga y la barre de lado a lado.
 *«En el grupo 2 y con la Energía llena. Tarda 2 s en cargar, dura 5 s y no se puede parar: barre de un blanco a otro. Al acabar, la Energía queda a cero.»*
 
-`Panel: [ratón, rueda · cruceta →] Cambiar de grupo` · `[ratón, clic dcho. · LT] Rayo de fuego`
+`Panel: [ratón, rueda · cruceta →] Cambiar de grupo` · `[ratón, clic dcho. · LT] Rayo de fuego` · en verde: al lanzarlo · laten las armas y la Energía, que se ve vaciarse
 
-Al abrir el panel la Energía se llena, para no hacer esperar.
-- **Se detecta:** ha lanzado el rayo. Los que queden en pie se suman al paso siguiente; no hay que repetirlo.
+Al abrir el panel la Energía se llena, para no hacer esperar. Hasta entonces el rayo no sale.
+- **Se detecta:** ha lanzado el rayo, y ha acabado. Los que queden en pie se suman al último ejercicio; no hay que repetirlo.
+- **Si tarda y aún no lo ha lanzado:** «Segundo grupo, y la Energía llena. Cuando quieras, Radiant.»
+- **Si lo pide sin la Energía llena:** «Todavía no: el rayo pide la Energía llena. Dale unos segundos.»
+- **Si los derriba a todos sin usarlo:** «Los cuatro, y sin el rayo. Aun así, quiero verlo: suéltalo al aire.»
 - **Al lograrlo:** «Vaya... Eso va directo al informe. Con letras grandes.»
+- **Si el rayo no derriba a ninguno:** «Impresiona, ¿verdad? Los que quedan, a tu manera.» Y si ya no quedaba nadie: «Impresiona, ¿verdad? Guárdalo para cuando haga falta de verdad.»
 
 ### 5.2 Sin Energía: absorber aire · PANEL 5
-El rayo siempre deja la Energía a cero. Justo entonces aparece el último grupo: tres dirigibles y otro dragón.
+El rayo siempre deja la Energía a cero. Justo entonces aparece el último grupo: tres dirigibles y otro dragón, que esperan a 4 km sin atacar.
 > **Seraphin:** «Queda el último ejercicio, y Volger está sin Energía.»
 > **Seraphin:** «Puede tragar aire para rehacerse. Os cuesta Vida a los dos, así que con cabeza.»
+
+La Energía no vuelve sola hasta cerrar el panel.
 
 **PANEL 5 · Absorber aire**
 Vídeo: baja la barra de Vida y sube la de Energía.
 *«Mantén absorber para cambiar Vida por Energía. Se corta solo si te queda poca Vida, así que nunca te derriba. Hazlo lejos del fuego enemigo.»*
 
-`Panel: [R, mantener · X] Absorber aire`
-- **Se detecta:** 2 s absorbiendo.
+`Panel: [R, mantener · X] Absorber aire` · en verde: 1,6 s absorbiendo · laten las dos barras
+- **Se detecta:** 1,6 s absorbiendo.
 - **Si espera a que se recupere sola:** «También puedes esperar a que vuelva sola, si te dan un respiro.» Y se sigue.
 - **Al lograrlo:** «Con eso basta. Cuídalo.»
 
@@ -414,18 +434,18 @@ El panel de teclas se queda con el resumen de las armas: grupo 1, grupo 2, cambi
 - **Al caer el tercero:** «Solo queda uno. ¡Vamos!»
 - **Con poca Vida:** «Volger está herido. Aléjate un poco y deja que se recupere: no hay prisa.»
 - **Si pasan 90 s sin un derribo:** «No hace falta ir a por todos a la vez. Elige uno y, luego, el siguiente. Vas bien.»
-- **Se detecta:** no queda ninguno.
+- **Se detecta:** no queda ninguno (ni de los cuatro del rayo).
 
 ---
 
 ## 11. Cierre
 
-Radiant y Volger pasan a cámara lenta sobre el mar, con las últimas motas de luz apagándose alrededor.
+Hecho en el cs:201 (22-dic). Radiant y Volger, a cámara lenta sobre el mar del este, con las últimas motas de luz apagándose alrededor. Un plano por frase: en diagonal desde delante, de cerca en la silla y, por detrás, alejándose hacia el sol.
 > **Seraphin:** «Y con eso, evaluación terminada. No me queda nada que enseñarte desde la torre.»
 > **Seraphin:** «Volved a casa: el escuadrón os guarda sitio en la mesa.»
 > **Seraphin:** «Mañana patrullamos Skyreach, y te quiero a mi lado... Paladin Tres.»
 
-Fundido y resultados: «Academia de Pilotos superada».
+Fundido y resultados: «Academia de Pilotos superada», con «Ir al Modo Historia», «Menú principal» y «Repetir la Academia». Se puede saltar con Intro.
 
 **Encaje con *Trial by Fire*:** el capítulo empieza justo con esa patrulla, y Seraphin dice en él «Demuéstrame lo que te he enseñado». En la Academia solo hay ilusiones, así que el primer enemigo de verdad sigue siendo el del capítulo.
 
@@ -454,7 +474,7 @@ Fundido y resultados: «Academia de Pilotos superada».
 
 ## 12. Las voces
 
-- Son unas 90 frases, escritas para grabarse: cortas y sin nombrar teclas.
+- Son unas 105 frases, escritas para grabarse: cortas y sin nombrar teclas.
 - Las que van con > suenan siempre. Las de «si tarda», «si te da» y parecidas, solo cuando pasa.
 - **Al aprobar el español**, preparo la lista en inglés con el nombre de archivo de cada frase, para que las grabes de una tanda.
 - Mientras no haya voz, cada frase sale solo con texto. La misión se puede jugar sin esperar a las grabaciones.
@@ -464,8 +484,9 @@ Fundido y resultados: «Academia de Pilotos superada».
 
 1. **Controles de vuelo abiertos desde el principio.** El 12-dic elegiste abrirlos por pasos.
 2. **Final sin consejos (5.3).** Dijiste que sin examen final; aquí es el último ejercicio de la lección.
-3. **Sin cámara lenta** en el «¡AHORA!» del 4.2. Se puede añadir si al jugarlo cuesta demasiado.
+3. **Sin cámara lenta** en el «¡AHORA!» del 4.2 (hecho así). Se puede añadir si al jugarlo cuesta demasiado.
 4. **Cielo del Chapter 01 NEW en la isla**, como bloque aparte. La isla sigue con el cielo antiguo, y la entrada al amanecer quedaría mucho mejor con el otro.
+5. **Once frases que no estaban en la versión que aprobaste** (22-dic), para casos que han salido al construirlo: en el 4.1, si derriba uno con cada arma y si tarda; en el 4.2, cuando el rival se aleja, si te adelantas y la segunda y la tercera vez que te da; y en el 5.1, si tarda, si pide el rayo sin la Energía llena, si no lo usa y si no derriba a ninguno (dos). El inglés, todo, es propuesta mía.
 
 ## 14. Qué habría que construir
 
@@ -476,13 +497,13 @@ Fundido y resultados: «Academia de Pilotos superada».
 - **Planos fijos en el mundo** para la entrada. Hoy las cámaras de cine van siempre pegadas al dragón y no pueden verlo pasar.
 - Detecciones: giro total, altura ganada y velocidad en picado.
 - Dirigibles en marcha, uno de ellos sin cañones, y la guiada del 4.2 lanzada por el dragón cuando toca.
-- Las ilusiones arcanas: cómo aparecen, su brillo y cómo se deshacen. Hechas para dirigibles, torres y soldados; falta el dragón.
+- Las ilusiones arcanas: cómo aparecen, su brillo y cómo se deshacen. Hechas, también el dragón.
 - Frases que cambian según cómo lo hagas, y las que cortan la radio.
 - La vuelta rápida al paso al caer.
 - Los 5 vídeos, grabados de nuevo con la silla, el piloto y el HUD actuales.
 
 **Entregas, para que juegues cada una antes de la siguiente:**
 1. Entrada de cine, panel de teclas y fase 1 (hecha, aprobada).
-2. Fases 2 y 3 (hecha, cs:198), los ajustes del 22-dic (cs:199, jugados) y la versión 4 de este guion.
-3. Fases 4 y 5.
-4. Cierre, vídeos de los paneles, menú y ajuste de ritmo.
+2. Fases 2 y 3 (hecha, cs:198), los ajustes del 22-dic (cs:199) y el combate como lección práctica (cs:200): jugados.
+3. Fases 4 y 5 y el cierre (hecha, cs:201; sin jugar).
+4. Vídeos nuevos de los paneles, voces y ajuste de ritmo.
