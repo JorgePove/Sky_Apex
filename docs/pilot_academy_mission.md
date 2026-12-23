@@ -1,6 +1,11 @@
 # Academia de Pilotos: «Primer vuelo»
 
-Versión 6, del 23-dic-2026: la misión entera, jugada («Perfecto!»), con las mejoras que ha pedido Jorge:
+Versión 6, del 23-dic-2026: la misión entera, jugada («Perfecto!»), con las mejoras que ha pedido Jorge. También jugadas: «el tutorial funciona perfectamente». Después ha pedido tres cosas más, ya puestas (cs:203, sin jugar):
+- **El rival, invulnerable** mientras se aprende a esquivar sus guiadas (4.2): se le puede dañar desde «Mirar al blanco» (4.3).
+- **Sin música hasta que se va la pantalla negra.** El tema entra con la primera pasada.
+- **La cámara de la 2.ª pasada tiembla la tercera parte**, y Volger y Radiant se ven nítidos en todos los planos: el desenfoque de movimiento es ahora solo del mundo.
+
+Las mejoras de la versión 6:
 - **Cinco segundos menos** de vuelo libre por la bahía después de enseñar a moverse (1.1).
 - **El primer dirigible, 1,5 km más lejos** (2.3), para que dé tiempo a leer y a ver el botón.
 - **Una marca en el mundo** en cada sitio al que hay que ir, además del rombo de la brújula y del minimapa.
@@ -14,9 +19,9 @@ De la versión 5 (fases 4 y 5 y el cierre) siguen los tres retoques de Jorge: en
 - **Las teclas se dan por hechas al pulsarlas**, no al notarse lo que hacen.
 - **El vuelo nuevo, sin barra de throttle**: sin tocar nada, 600 km/h; con W, hasta 1000; en picado, hasta 1250; con boost, hasta 1600; con S, hasta 100, y ahí se queda en hover. Primero se enseña a frenar y luego a acelerar.
 - **Un plano nuevo en la entrada**, que presenta a Volger y a Radiant con su cartel.
-- **La misma música** de principio a fin: el tema de la Academia.
+- **La misma música** desde la primera pasada hasta el final: el tema de la Academia.
 
-Se hace en Unity por entregas: la 1 (entrada de cine, panel de teclas y fase 1; cs:197) está jugada y aprobada; la 2 (fases 2 y 3; cs:198) y los ajustes del 22-dic (cs:199) y la fase 1 y el combate rehechos (cs:200), jugados («de momento está perfecto»); las fases 4 y 5, el cierre y los tres retoques (cs:201), jugados («Perfecto!»); las mejoras del 23-dic, en el cs:202 (sin jugar). Faltan las voces de Seraphin. Sustituye a las 7 lecciones con aros por **una sola misión de unos 18 minutos**.
+Se hace en Unity por entregas: la 1 (entrada de cine, panel de teclas y fase 1; cs:197) está jugada y aprobada; la 2 (fases 2 y 3; cs:198) y los ajustes del 22-dic (cs:199) y la fase 1 y el combate rehechos (cs:200), jugados («de momento está perfecto»); las fases 4 y 5, el cierre y los tres retoques (cs:201), jugados («Perfecto!»); las mejoras del 23-dic (cs:202), jugadas («el tutorial funciona perfectamente»); y tres retoques más, en el cs:203 (sin jugar). Faltan las voces de Seraphin. Sustituye a las 7 lecciones con aros por **una sola misión de unos 18 minutos**.
 
 ## 1. La idea
 
@@ -81,7 +86,7 @@ Salen en dos sitios a la vez (el centro, desde el 22-dic):
 - **HUD:** la primera vez que importa SPEED, ALT, Vida, Energía, brújula o minimapa, esa pieza late en dorado un momento. Con el boost y con el rayo, la barra de Energía crece y se enmarca mientras se vacía (22-dic).
 - **Objetivos:** solo los del combate («Destruye las torres 1/3»). A volar se aprende sin objetivos.
 - **Cuando hay que ir a un sitio** (23-dic): además del rombo de la brújula y del minimapa, una columna de luz dorada se alza en el sitio, con un rombo encima, su nombre y a cuántos kilómetros está. Se ve desde la otra punta de la isla; si queda fuera de la pantalla, el rombo se pega al borde y señala hacia dónde girar. Se apaga al llegar.
-- **Música:** el tema de la Academia, de principio a fin.
+- **Música:** el tema de la Academia. Entra al irse la pantalla negra, con la primera pasada (23-dic; antes, silencio), y sigue hasta el final.
 
 ### Paneles con pausa y vídeo: solo 5
 | Panel | Paso | Por qué necesita pausa |
@@ -121,7 +126,7 @@ Todo seguido, sin recolocar al jugador entre pasos (solo al caer y en el plano d
 | # | Segundos | Plano |
 |---|---|---|
 | 1 | 5 | **A ras de mar.** Cámara quieta casi en el agua. Un punto en el horizonte crece y Volger pasa por encima. La imagen tiembla con el aire |
-| 2 | 8 | **De largo y desde arriba.** Volger llega por detrás, centrado, y cruza por delante a toda velocidad: a la cámara le cuesta seguirlo, se queda atrás y casi se le escapa por la izquierda (22-dic). Lo recupera ya de espaldas, hacia las montañas |
+| 2 | 8 | **De largo y desde arriba.** Volger llega por detrás, centrado, y cruza por delante a toda velocidad: a la cámara le cuesta seguirlo, se queda atrás y casi se le escapa por la izquierda (22-dic). Lo recupera ya de espaldas, hacia las montañas. Tiembla poco (23-dic: era «demasiado agresivo») |
 | 3 | 6,7 | **La presentación, sostenido y en diagonal desde arriba** (22-dic). Volger y Radiant en primer plano, con la cámara temblando. En la esquina que dejan libre, grande y en blanco, se escribe a máquina: **PALADIN 3** / DRAGÓN: VOLGER / PILOTO: RADIANT. Dos segundos después de la última letra, el plano siguiente |
 | 4 | 7 | **Sostenido, en diagonal desde delante.** La cámara va con ellos, algo por encima: Volger con las alas abiertas y Radiant en la silla, sobre el mar. Tiembla un poco todo el rato |
 | 5 | 5 | **Junto al ala.** La cámara vuela con él, con el sol del amanecer detrás de la membrana |
@@ -379,6 +384,7 @@ Al volver, la guiada sigue su camino. Las teclas, de momento, solo en la esquina
 `Panel: [A] [D] · LB RB  Esquivar` · en el centro, y latiendo, solo con el «¡AHORA!» · en verde: al esquivar
 
 El «¡AHORA!» corta lo que esté sonando y sale justo antes de los 300 m, contando con lo que se tarda en reaccionar.
+- **El rival no recibe daño en este paso** (23-dic): los disparos le dan, pero no le hacen nada. El duelo es en 4.3.
 - **Se detecta:** la guiada se pierde sin darte. A menos de 300 m, esquivar funciona siempre: antes, viniendo de frente, a veces te alcanzaba igual (arreglado para todo el juego).
 - **Si te da:** «Te ha dado, pero sigues en el aire. Espera a tenerla encima y quiebra de golpe.» El dragón lanza otra a los 5 s.
 - **Si te da por adelantarte:** «Te has adelantado, y ha corregido. Aguanta hasta oírme y quiebra de golpe.»
@@ -543,5 +549,5 @@ Fundido y resultados: «Academia de Pilotos superada», con «Ir al Modo Histori
 1. Entrada de cine, panel de teclas y fase 1 (hecha, aprobada).
 2. Fases 2 y 3 (hecha, cs:198), los ajustes del 22-dic (cs:199) y el combate como lección práctica (cs:200): jugados.
 3. Fases 4 y 5 y el cierre (hecha, cs:201): jugada.
-4. Mejoras de Jorge, la isla con el cielo, el mar y el suelo nuevos, y los vídeos de los paneles (hecha, cs:202; sin jugar).
+4. Mejoras de Jorge, la isla con el cielo, el mar y el suelo nuevos, y los vídeos de los paneles (hecha, cs:202): jugada. Tres retoques más (cs:203): sin jugar.
 5. Voces y ajuste de ritmo.
