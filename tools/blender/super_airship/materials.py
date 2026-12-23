@@ -84,13 +84,17 @@ def surface(name, base, alt=None, metal=0.0, rough=0.55, rough2=None, scale=0.05
     kit.MATS[name] = m; return m
 
 
-def glow(name, core, edge, strength, scale=0.08, facing=0.0, view=None, swirl=0.0, contrast=(0.34, 0.66), cells=0.0, hot=None):
-    """Material luminoso con manchas entre dos colores; facing > 0: el borde (ángulo rasante) tira al color «edge»."""
+def glow(name, core, edge, strength, scale=0.08, facing=0.0, view=None, swirl=0.0, contrast=(0.34, 0.66), cells=0.0, hot=None, facets=0.0):
+    """Material luminoso con manchas entre dos colores; facing > 0: el borde (ángulo rasante) tira al color «edge»; facets > 0: cada cara del cristal, de un tono."""
     k = Net(name); P = k.P; k.m.diffuse_color = (*(view or core), 1)
     tc = k.n('ShaderNodeTexCoord'); nz = k.noise(tc.outputs['Object'], scale, 3.0, 0.5); nz.node.inputs['Distortion'].default_value = swirl; w = k.remap(nz, *contrast)
     if facing > 0:
         lw = k.n('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = facing; w = k.math('ADD', k.math('MULTIPLY', w, 0.55), lw.outputs['Facing'], clamp=True)
+    if facets:                                                              # el tono sale de la normal: igual en toda la cara, distinto en la de al lado
+        d = k.n('ShaderNodeVectorMath', operation='DOT_PRODUCT'); k.link(tc.outputs['Normal'], d.inputs[0]); d.inputs[1].default_value = (5.3, 2.9, 4.1); f = k.math('MULTIPLY_ADD', k.math('SINE', d.outputs['Value']), .5, .5)
+        w = k.math('ADD', k.math('MULTIPLY', w, 1 - facets), k.math('MULTIPLY', f, facets), clamp=True)
     col = k.mix(w, core, edge)
+    if facets and hot: col = k.mix(k.remap(w, .30, .0), col, hot)
     if cells:                                                               # celdas irregulares con los bordes más claros
         vm = k.n('ShaderNodeVectorMath', operation='ADD'); k.link(tc.outputs['Object'], vm.inputs[0]); wob = k.n('ShaderNodeTexNoise'); wob.inputs['Scale'].default_value = cells * 1.6; k.link(tc.outputs['Object'], wob.inputs['Vector']); sc_ = k.n('ShaderNodeVectorMath', operation='SCALE'); k.link(wob.outputs[1], sc_.inputs[0]); sc_.inputs['Scale'].default_value = .55 / cells; k.link(sc_.outputs[0], vm.inputs[1])
         vo = k.n('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); vo.inputs['Scale'].default_value = cells; k.link(vm.outputs[0], vo.inputs['Vector']); col = k.mix(k.remap(vo.outputs[0], .0, .16, 1.0, 0.0), col, hot or core)
@@ -139,7 +143,13 @@ def sail(name, im, estr=0.55):
     k.m.use_backface_culling = False; kit.MATS[name] = k.m; return k.m
 
 
-def build(tex_dir):
+# energía de los cañones: cristal (medio, oscuro, claro) y luces (claro, medio)
+ENERGY = {'orange': ((255, 136, 56), (214, 48, 26), (255, 214, 142), (255, 190, 112), (255, 116, 50)), 'blue': ((40, 160, 255), (12, 62, 200), (176, 238, 255), (120, 224, 255), (28, 136, 255))}
+
+def gun_energy(energy):
+    e = [srgb(*q) for q in ENERGY[energy]]; return glow('gun_crystal', *e[:2], 1.3, 0.16, facing=0.12, hot=e[2], facets=0.72), glow('gun_glow', *e[3:], 1.6, 0.3)
+
+def build(tex_dir, energy='orange'):
     c = srgb
     surface('white', c(194, 187, 180), c(164, 155, 151), rough=0.55, rough2=0.72, scale=0.035, stretch=(1, .35, 1), grime=c(64, 48, 50), ao=5.0, grime_k=0.9, bump=0.15)
     surface('white_planks', c(192, 184, 177), c(161, 151, 148), rough=0.58, rough2=0.72, scale=0.04, stretch=(1, .3, 1), grime=c(66, 48, 48), ao=5.0, grime_k=0.9, planks=('y', 'z', 6.2, 34.0, 0.5))
@@ -168,6 +178,7 @@ def build(tex_dir):
     glow('dome', c(250, 132, 60), c(206, 58, 34), 1.0, 0.03, facing=0.16, swirl=2.0, contrast=(0.38, 0.62), cells=0.085, hot=c(255, 206, 128))
     glow('crystal', c(255, 158, 92), c(236, 74, 44), 1.1, 0.05, facing=0.22, cells=0.07, hot=c(255, 208, 150))
     glow('energy', c(255, 176, 172), c(255, 92, 100), 1.35, 0.09)
+    gun_energy(energy)
     k = Net('flame'); k.m.diffuse_color = (*c(255, 120, 100), 0.45); k.N.remove(k.P); tr = k.n('ShaderNodeBsdfTransparent'); em = k.n('ShaderNodeEmission'); mx = k.n('ShaderNodeMixShader')
     uv = k.n('ShaderNodeUVMap', uv_map='UVMap'); sp = k.n('ShaderNodeSeparateXYZ'); k.link(uv.outputs[0], sp.inputs[0]); fade = k.math('POWER', k.math('SUBTRACT', 1.0, sp.outputs[0], clamp=True), 1.6)
     lw = k.n('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.4; soft = k.math('SUBTRACT', 1.0, lw.outputs['Facing'], clamp=True)

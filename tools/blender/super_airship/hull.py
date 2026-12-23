@@ -208,7 +208,7 @@ def build():
 
     # costillas doradas sobre la madera roja (centro y proa)
     rb = Geo()
-    for a, h0, h1, lean in [(888, -150, -188, 6), (1036, -156, -186, 7), (1182, -156, -184, 5), (1262, -156, -180, 6), (1340, -156, -180, 5), (1396, -153, -180, 5)] + [(1598 + 31.5 * k, -131, -182, 10) for k in range(5)]:
+    for a, h0, h1, lean in [(888, -150, -188, 6), (1036, -156, -186, 7), (1182, -156, -184, 5), (1262, -156, -180, 6), (1396, -153, -180, 5)] + [(1598 + 31.5 * k, -131, -182, 10) for k in range(5)]:
         hs = [lerp(h0, h1, i / 9) for i in range(10)]; q = [hull_p(a + lean * (i / 9) ** 1.6, h, .4) for i, h in enumerate(hs)]; n = [hull_n(p.y, p.z) for p in q]; rb.join(sweep(q, pbar(4.0, 3.4, .9), n))
     emit('Hull_Gold_Ribs', rb, 'gold', 'Hull', mirror=True)
 

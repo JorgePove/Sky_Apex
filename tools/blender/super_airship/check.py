@@ -74,7 +74,54 @@ def rays(T, O, names, step=3.2):
         if n > 2: print('   %-26s / %-26s %4d  %s' % (*k, n, where[k][:3]))
 
 
+# ------------------------------------------------------------------------------------------------ cañones
+def gun_proxy(ball):
+    """Envolvente del cañón (unos 200 triángulos) para probar el giro: tubo, cuerpo, agarres y tapones."""
+    from kit import Geo, revolve, cbox, Matrix
+    from turrets import TIP, BALL_OUT
+    g = Geo(); r = lambda q: g.join(revolve([(b, a) for a, b in q], 16, (0, 0, 0), (0, 1, 0), (0, 0, 1)))
+    if ball: r([(d + BALL_OUT, b) for d, b in ((TIP + 1, .1), (61, 8.4), (61, 11.5), (17, 11.5), (17, 13.5), (15, 13.5), (15, .1))]); return g
+    r([(TIP + 1, .1), (61, 8.4), (61, 11.5), (20, 11.5), (20, 13.5), (14.8, 13.5), (14.8, 12.4), (-17, 12.9), (-26, 10.8), (-30.2, 7.9), (-30.8, .1)])
+    for c, d in (((0, 11, 18.8), (6.8, 14, 14.6)), ((0, -8.2, 19.5), (6.8, 14, 14.6)), ((0, -13.2, 12), (24.4, 5.6, 6.6))): g.join(cbox(Matrix.Translation(c), *d))
+    return g
+
+
+def turrets(T, O, names, dy=10, dp=5):
+    """Cada cañón se gira por todo su recorrido y se cruza con el barco: qué elevaciones quedan libres en cada giro, y con qué choca."""
+    from turrets import RIG
+    from kit import Matrix, rad, A0, H0, S
+    own = lambda n: n.endswith(('_Yaw', '_Pitch')) and n.startswith('Turret_'); mov = {i for i, n in enumerate(names) if own(n)}; keep = ~np.isin(O, list(mov)); cen = T.mean(1)
+    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes['Turret_Fork']; fv = np.array([v.co[:] for v in me.vertices]) / S; me.calc_loop_triangles(); ft = [tuple(t.vertices) for t in me.loop_triangles]
+    for name, (R, zp, yaw, pitch) in RIG.items():
+        if name.endswith('_Port'): continue
+        c = R.translation; near = keep & (np.abs(cen - np.array(c)).max(1) < 125); ball = zp == 0
+        if ball: near &= O != names.index(name)                                                 # el aro de la esfera la ciñe a propósito
+        t = T[near]; own_ = O[near]; st = BVHTree.FromPolygons(t.reshape(-1, 3).tolist(), np.arange(len(t) * 3).reshape(-1, 3).tolist(), all_triangles=True); g = gun_proxy(ball); hits = Counter(); rows = {}; f = [tuple(q) for q in g.f]
+        ys = range(-180, 180, dy) if yaw is None else range(-120, 121, dy)
+        for y in ys:
+            Y = R @ Matrix.Rotation(rad(y), 4, 'Z')
+            if not ball:
+                b = BVHTree.FromPolygons((fv @ np.array(Y.to_3x3()).T + np.array(Y.translation)).tolist(), ft, all_triangles=True); k = [q for p_, q in b.overlap(st) if names[own_[q]] != name]
+                if k: hits['plataforma con ' + names[own_[k[0]]]] += 1
+            free = []
+            for p in range(-30, 91, dp):
+                M = Y @ Matrix.Translation((0, 0, zp)) @ Matrix.Rotation(rad(p), 4, 'X'); b = BVHTree.FromPolygons([M @ v for v in g.v], f); k = b.overlap(st)
+                if not k: free.append(p)
+                elif (yaw is None or yaw[0] <= y <= yaw[1]) and pitch[0] <= p <= pitch[1]: hits[names[own_[k[0][1]]]] += 1
+            rows.setdefault(tuple(free), []).append(y)
+        def span(v): 
+            if not v: return 'nada'
+            o = []; a = b = v[0]
+            for x in list(v[1:]) + [None]:
+                if x is not None and x - b == dp: b = x; continue
+                o.append('%d..%d' % (a, b)); a = b = x
+            return ' y '.join(o)
+        print('%-28s giro %s, elevación %s' % (name, yaw or 'libre', pitch)); print('     choques dentro de sus topes: %s' % (dict(hits.most_common(6)) or 'ninguno'))
+        for v, y in sorted(rows.items(), key=lambda r: r[1][0]): print('     giro %s: libre %s' % (','.join(map(str, y)), span(v)))
+
+
 def run(only='all'):
     t = time.time(); T, O, names = soup(); a = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2; bad = Counter(names[o] for o in O[a < 1e-7]); print('triángulos: %d · nulos: %d %s' % (len(T), int((a < 1e-7).sum()), bad.most_common(8))); print('malla %.1f s' % (time.time() - t), flush=True)
     if only in ('all', 'loose'): loose(T, O, names); print('sueltos %.1f s' % (time.time() - t), flush=True)
     if only in ('all', 'rays'): rays(T, O, names); print('rayos %.1f s' % (time.time() - t), flush=True)
+    if only in ('all', 'turrets'): turrets(T, O, names); print('cañones %.1f s' % (time.time() - t), flush=True)

@@ -371,8 +371,8 @@ def orient(bm, outward=None):
         if tot < 0: bmesh.ops.reverse_faces(bm, faces=isl)
 
 
-def emit(name, geo, mats, coll, mirror=False, sharp=34, bevel=None, recalc=True, outward=None, solid=None, smooth=True, weld=1e-3, uvs=None, subsurf=0):
-    """Crea el objeto en metros. mirror: modificador Espejo en X. bevel: (ancho px, segmentos). outward: ver orient(). sharp: ángulo (grados) a partir del cual la arista es viva."""
+def emit(name, geo, mats, coll, mirror=False, sharp=34, bevel=None, recalc=True, outward=None, solid=None, smooth=True, weld=1e-3, uvs=None, subsurf=0, xf=None):
+    """Crea el objeto en metros. mirror: modificador Espejo en X. bevel: (ancho px, segmentos). outward: ver orient(). sharp: ángulo (grados) a partir del cual la arista es viva. xf: otra matriz en vez de TO_WORLD (piezas con su propio origen)."""
     if ONLY is not None and coll not in ONLY: return None
     if not geo.f: return None
     me = bpy.data.meshes.new(name); me.from_pydata([v[:] for v in geo.v], [], geo.f)
@@ -390,7 +390,7 @@ def emit(name, geo, mats, coll, mirror=False, sharp=34, bevel=None, recalc=True,
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(abs(v.co.x) < 1e-4 for v in f.verts)], context='FACES')
     if recalc: bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if recalc or outward is not None: orient(bm, outward)
-    bm.to_mesh(me); bm.free(); me.transform(TO_WORLD)
+    bm.to_mesh(me); bm.free(); me.transform(TO_WORLD if xf is None else xf)
     me.polygons.foreach_set('use_smooth', [smooth] * len(me.polygons))
     if smooth and sharp is not None: me.set_sharp_from_angle(angle=rad(sharp))
     me.update(); ob = bpy.data.objects.new(name, me); collection(coll).objects.link(ob)

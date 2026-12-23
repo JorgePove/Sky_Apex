@@ -37,14 +37,17 @@ def glow(strength=0.5, size=0.55, threshold=0.92):
 
 
 def viewport():
-    """Vista sólida con el color de los materiales, encuadre de la lámina en perspectiva y recorte para un barco de 1 km."""
-    cam = bpy.data.objects['Cam_Perspective']
+    """Encuadre de la lámina en perspectiva y recorte para un barco de 1 km. La pestaña Layout abre con materiales, luces y resplandor
+    (Material Preview con las luces y el cielo de la escena: Blender pasa Rendered a Solid al abrir); las demás, en sólido, más ligero para moverse."""
+    cam = bpy.data.objects['Cam_Perspective']; lit = {s.name for w in bpy.data.workspaces if w.name == 'Layout' for s in w.screens}
     for scr in bpy.data.screens:
         for ar in scr.areas:
             if ar.type != 'VIEW_3D': continue
             for sp in ar.spaces:
                 if sp.type != 'VIEW_3D': continue
-                sp.clip_start, sp.clip_end = 1.0, 20000.0; sh = sp.shading; sh.type = 'SOLID'; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True; sh.cavity_type = 'BOTH'; ov = sp.overlay; ov.show_floor = ov.show_axis_x = ov.show_axis_y = False
+                sp.clip_start, sp.clip_end = 1.0, 20000.0; sh = sp.shading; sh.type = 'SOLID'; sh.use_compositor = 'ALWAYS'; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True; sh.cavity_type = 'BOTH'; ov = sp.overlay; ov.show_floor = ov.show_axis_x = ov.show_axis_y = ov.show_relationship_lines = False
+                sh.use_scene_lights = sh.use_scene_world = True
+                if scr.name in lit: sh.type = 'MATERIAL'
                 r = sp.region_3d
                 if r: r.view_perspective = 'PERSP'; r.view_location = TO_WORLD @ P(960, 0, 40); r.view_distance = 1250; r.view_rotation = cam.matrix_world.to_quaternion()
 

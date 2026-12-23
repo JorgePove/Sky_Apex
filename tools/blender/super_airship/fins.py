@@ -67,10 +67,7 @@ def ventral():
     emit('Keel_Pod_Dark', g, 'dark', 'Fins', mirror=True)
     g = Geo(); s = 25 * K(-241); g.join(slit(P(1095.5, s, -241), V((1, 0, -.12)), (0, 1, 0), 21, 4.0, 0, 1)); g.join(slit(P(1110, s, -241), V((1, 0, -.12)), (0, 1, 0), 4.4, 4.0, 0, 1)); emit('Keel_Pod_Light', g, ['dark', 'ember'], 'Fins', mirror=True)
     q = [P(a + 1.5, 0, h) for a, h in [(1131, -256)] + fr]; up_ = [V((0, .8, -.6))] * len(q); g = Geo(); g.join(grid([[P(a + dx, sg * 26.4 * K(h), h) for a, h in [(1131, -256)] + fr] for sg, dx in ((0, -7), (1, -7), (1, 1.6), (0, 1.6))])); emit('Keel_Pod_Rim', g, 'red', 'Fins', mirror=True)
-    # esfera rayada, medio embutida
-    r = 38.5; c = P(1153.5, 0, -220.5); ax = V((0, .16, 1)).normalized(); band_ = lambda z: 1 if (z < -26 or -12.6 < z < -5 or 11.4 < z < 14.6) else 0; zs = sorted(set([r * sin(rad(t)) for t in range(-90, 91, 6)] + [z + d for z in (-26, -12.6, -5, 11.4, 14.6) for d in (-.3, .3)])); prof, ms = [], []
-    for z in zs: prof.append((max(.01, sqrt(max(0, r * r - z * z)) - (1.3 if band_(z) and z > -26 else .7 if band_(z) else 0)), z))
-    emit('Keel_Sphere', revolve(prof, 56, c, ax, (0, 1, 0), m=lambda i: band_((prof[i][1] + prof[i + 1][1]) / 2)), ['steel', 'dark'], 'Fins', sharp=50)
+    # la esfera rayada que va medio embutida delante es un cañón: turrets.py
     # aleta central
     out = [(1046, -200), (1049, -222), (1050, -236), (1047, -246), (1040, -255), (1028, -261.5), (1031, -280), (1036, -320), (1041, -372.5), (1079, -390.5), (1076, -365), (1074, -340), (1075, -320), (1080, -305), (1090, -280), (1101, -256), (1101, -200)]
     o = [out[0]] + catmull(out[1:6], 4) + out[6:9] + catmull(out[9:16], 4) + [out[16]]; g = Geo(); g.join(plate(o, 0, 2.7, .7), Msh(0)); emit('Keel_Fin', g, 'canvas', 'Fins', mirror=True)

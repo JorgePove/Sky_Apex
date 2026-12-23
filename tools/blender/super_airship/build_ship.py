@@ -10,14 +10,16 @@
     --save                  guarda Proyectos\\super_airship.blend
     --stats                 triángulos por colección y por objeto
     --hide Pieza1,Pieza2    quita esas piezas (para ver qué hay detrás)
-    --check [loose|rays]    piezas sueltas, caras del revés y superficies que se pisan
+    --energy orange|blue    color de la energía de los cañones
+    --aim a,s,h             los cañones apuntan a ese punto (prueba de los ejes de giro)
+    --check [loose|rays|turrets]    piezas sueltas, caras del revés y superficies que se pisan, hueco de los cañones al girar
 Los renders salen en tools/blender/output/super_airship/."""
 import bpy, os, sys, time, importlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import kit, materials, review
 from kit import S
 
-PARTS = ['hull', 'decks', 'towers', 'castle', 'stern', 'sails', 'fins', 'weapons', 'bow', 'ornaments']
+PARTS = ['hull', 'decks', 'towers', 'castle', 'stern', 'sails', 'fins', 'weapons', 'bow', 'ornaments', 'turrets']
 OUT = os.path.join(os.environ.get('SKY_SALIDA', os.path.join(HERE, '..', 'output')), 'super_airship')
 PROJ = os.environ.get('BLENDER_PROYECTOS', OUT)
 
@@ -36,7 +38,7 @@ def main():
     t0 = time.time(); o = args(); os.makedirs(OUT, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene; sc.unit_settings.system = 'METRIC'
     root = bpy.data.collections.new('Super_Airship'); sc.collection.children.link(root); kit.COLL['Super_Airship'] = root
-    materials.build(os.path.join(PROJ, 'super_airship_textures'))
+    materials.build(os.path.join(PROJ, 'super_airship_textures'), o.get('energy', 'orange'))
     if 'only' in o: kit.ONLY = set(o['only'].split(','))
     for p in (o['parts'].split(',') if 'parts' in o else PARTS):
         if not os.path.exists(os.path.join(HERE, p + '.py')): continue
@@ -44,6 +46,8 @@ def main():
     print('construido en %.1f s, %d objetos' % (time.time() - t0, len(bpy.data.objects)), flush=True)
     for ob in list(bpy.data.objects):                                        # --hide Nombre1,Nombre2: quita piezas para ver lo de detrás
         if 'hide' in o and ob.name in o['hide'].split(','): bpy.data.objects.remove(ob)
+    if 'aim' in o:
+        t = bpy.data.objects['Turrets_Target']; t.location = kit.TO_WORLD @ kit.P(*(float(x) for x in o['aim'].split(','))); t['aim'] = 1.0; t.update_tag()
     if 'stats' in o:
         n = kit.tri_count(); by = {}
         for ob in bpy.data.objects:
