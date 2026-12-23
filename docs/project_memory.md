@@ -1374,7 +1374,7 @@ Petición de Jorge: rehacer desde cero el superdirigible enemigo en Blender a pa
 - **En Unity (23-dic, cs:205-206; probado por Jorge en la Galería: sus cambios, abajo).** Petición: sustituir al de antes; marcos ajustados a cañones, motores y rayo; el rayo, con el efecto del rayo del dragón del jugador y el sonido «más lento, potente, reverb y grave»; velas de tela con físicas, como la bufanda; sin más detalle de materiales ni horneado si no hacía falta.
   - **Exportar:** `node tools/blender/run.mjs tools/blender/super_airship/export_unity.py` (opciones en su cabecera). Construye el barco con `build_ship.construct()` y escribe en `Proyectos\super_airship_unity\` el casco por trozos con tres niveles de detalle y malla de sombra (764.000, 214.000 y 81.000 triángulos con los cañones), los cañones con el origen de cada pieza en su eje, `SuperAirship.json` (sitios, topes, motores, gema y velas, ya en los ejes de Unity) y `SailEnergy.png`. No hornea texturas: en Unity el color sale de la posición, como en Blender; solo van en los vértices la luz que llega de lejos y la de los rincones. Al cambiar el modelo hay que copiar los cuatro archivos al proyecto de Unity y pulsar `Sky Apex/Combat/Super Airship/Rebuild`.
   - **Cómo quedó:** 13 cañones naranjas y 4 motores destruibles (con cada motor frena, y con el cuarto se para), la gema como blanco y origen del rayo, y 12 velas simuladas. El Capítulo 01 OLD conserva el barco de antes. Todo lo demás, en el `CLAUDE.md` de Unity, «Superdirigible nuevo».
-- **Tanda tras probarlo (23-dic, Unity cs:207; sin jugar).** Lista de Jorge:
+- **Tanda tras probarlo (23-dic, Unity cs:207; jugada: sus correcciones, abajo).** Lista de Jorge:
   - Del barco: 1,5 veces más grande **en el juego** (1.500 m; el modelo de Blender sigue a 993, no hay que volver a exportarlo), 1.500 de vida, y los marcos de cañones, motores y gema, cuadrados como los de la artillería.
   - Su fase del Chapter 01 - NEW tiene música propia (`supership_theme_trim_fast_01`), que entra al acabar la cinemática, cuando salen los 6 dragones.
   - Botón «Matar a todos los enemigos» en el panel Tab, para avanzar deprisa por las fases.
@@ -1384,6 +1384,13 @@ Petición de Jorge: rehacer desde cero el superdirigible enemigo en Blender a pa
   - Subtítulo del juego: **IGNITE YOUR SPIRIT** (antes FIRES OF GLORY).
   - **Pendiente:** en la voz `volger_01.wav`, Volger dice «Percival»; en Unity está callado y hay que volver a grabarla con «Radiant» (la original sigue en `assets/audio/voice/`).
   - Para volver atrás en Unity: etiqueta `antes_tanda_23dic` (cs:206). El detalle, en el `CLAUDE.md` de Unity.
+- **Correcciones tras jugarla, y gotas al cruzar nubes (23-dic, Unity cs:208; sin jugar).** Lista de Jorge:
+  - El estampido de la barrera del sonido, tres veces más fuerte, y el tema del superdirigible, ×1,3 y solo al empezar (sin el rugido ni avisos).
+  - La barra de Energía, sin parpadeos: eran cuatro fallos; el principal, que el fuego saltaba de sitio al cambiar de velocidad.
+  - Los marcos de cañones, motores y rayo del superdirigible, con tope de tamaño (42 px).
+  - Los disparos de barcos, dirigibles y superdirigible, rehechos con más brillo: bola de energía con halo, cola corta y chispas.
+  - Nuevo: al atravesar una nube, gotas de lluvia como en Ace Combat 8, sobre la pantalla en 3.ª persona y sobre los cristales de la visera en 1.ª.
+  - Para volver atrás en Unity: etiqueta `antes_gotas_nubes` (cs:207). El detalle, en el `CLAUDE.md` de Unity.
 - **Pendiente:** lo que diga Jorge al jugarlo; materiales y texturas con más detalle (lo dejó para más adelante).
 
 ## 9. Lecciones y errores resueltos
