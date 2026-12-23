@@ -34,8 +34,9 @@ def args():
             i += 2
     return o
 
-def main():
-    t0 = time.time(); o = args(); os.makedirs(OUT, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True)
+def construct(o):
+    """Construye el barco en una escena vacía (también lo usa export_unity.py)."""
+    t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene; sc.unit_settings.system = 'METRIC'
     root = bpy.data.collections.new('Super_Airship'); sc.collection.children.link(root); kit.COLL['Super_Airship'] = root
     materials.build(os.path.join(PROJ, 'super_airship_textures'), o.get('energy', 'orange'))
@@ -46,6 +47,9 @@ def main():
     print('construido en %.1f s, %d objetos' % (time.time() - t0, len(bpy.data.objects)), flush=True)
     for ob in list(bpy.data.objects):                                        # --hide Nombre1,Nombre2: quita piezas para ver lo de detrás
         if 'hide' in o and ob.name in o['hide'].split(','): bpy.data.objects.remove(ob)
+
+def main():
+    o = args(); os.makedirs(OUT, exist_ok=True); construct(o)
     if 'aim' in o:
         t = bpy.data.objects['Turrets_Target']; t.location = kit.TO_WORLD @ kit.P(*(float(x) for x in o['aim'].split(','))); t['aim'] = 1.0; t.update_tag()
     if 'stats' in o:
@@ -67,4 +71,4 @@ def main():
         q = [float(x) for x in l.split(',')]; review.look(q[0:3], q[3:6], q[6], q[7] if len(q) > 7 else 50); f = os.path.join(OUT, '%slook%d.png' % (o.get('tag', ''), i)); w, h = (int(x) for x in o.get('res', '1400,900').split(','))
         t = time.time(); review.render(f, w, h); print('render', f, '%.1f s' % (time.time() - t), flush=True)
 
-main()
+if __name__ == '__main__': main()
