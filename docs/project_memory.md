@@ -1384,13 +1384,14 @@ Petición de Jorge: rehacer desde cero el superdirigible enemigo en Blender a pa
   - Subtítulo del juego: **IGNITE YOUR SPIRIT** (antes FIRES OF GLORY).
   - **Pendiente:** en la voz `volger_01.wav`, Volger dice «Percival»; en Unity está callado y hay que volver a grabarla con «Radiant» (la original sigue en `assets/audio/voice/`).
   - Para volver atrás en Unity: etiqueta `antes_tanda_23dic` (cs:206). El detalle, en el `CLAUDE.md` de Unity.
-- **Correcciones tras jugarla, y gotas al cruzar nubes (23-dic, Unity cs:208; sin jugar).** Lista de Jorge:
+- **Correcciones tras jugarla, y gotas al cruzar nubes (23-dic, Unity cs:208; jugada: «Todo funciona espectacular»).** Lista de Jorge:
   - El estampido de la barrera del sonido, tres veces más fuerte, y el tema del superdirigible, ×1,3 y solo al empezar (sin el rugido ni avisos).
   - La barra de Energía, sin parpadeos: eran cuatro fallos; el principal, que el fuego saltaba de sitio al cambiar de velocidad.
   - Los marcos de cañones, motores y rayo del superdirigible, con tope de tamaño (42 px).
   - Los disparos de barcos, dirigibles y superdirigible, rehechos con más brillo: bola de energía con halo, cola corta y chispas.
   - Nuevo: al atravesar una nube, gotas de lluvia como en Ace Combat 8, sobre la pantalla en 3.ª persona y sobre los cristales de la visera en 1.ª.
   - Para volver atrás en Unity: etiqueta `antes_gotas_nubes` (cs:207). El detalle, en el `CLAUDE.md` de Unity.
+- **Dos retoques para cerrar (24-dic, Unity cs:209; sin jugar):** los marcos de las piezas del superdirigible, un 30 % más pequeños (entre 14 y 29 px), y los cañones, con un 30 % menos de vida (los de tierra, 28; los del barco, 35). Jorge: «A parte de esto todo está perfecto». La siguiente tarea va en un chat nuevo.
 - **Pendiente:** lo que diga Jorge al jugarlo; materiales y texturas con más detalle (lo dejó para más adelante).
 
 ## 9. Lecciones y errores resueltos
