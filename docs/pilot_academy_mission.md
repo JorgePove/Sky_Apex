@@ -44,13 +44,17 @@ Se hace en Unity por entregas: la 1 (entrada de cine, panel de teclas y fase 1; 
 
 ## 2. Nombres nuevos (para todo el juego)
 
-| Antes | Ahora | Quién es |
-|---|---|---|
-| Percival | **Radiant** (del 21 al 22-dic fue Predator) | El jugador, Paladin 3 |
-| Lance | **Lancer** | Paladin 2 |
-| Minotaur («Monster») | **Goblin** | Paladin 4 |
+Los definitivos, confirmados por Jorge el 23-dic (con su número en el escuadrón):
 
-Seraphin, Jester, Volger y Oracle siguen igual. Falta cambiarlo en el Capítulo 01: textos, retratos y nombres del HUD. **Ojo con la voz de Volger del Capítulo 01:** en la grabación dice «Percival» en la primera frase, así que hay que volver a grabarla.
+| Nº | Antes | Ahora | Quién es |
+|---|---|---|---|
+| Paladin 1 | Seraphin | **Seraphin** | La líder |
+| Paladin 2 | Lance | **Lance** (el 21-dic iba a ser Lancer) | Compañero |
+| Paladin 3 | Percival | **Radiant** (del 21 al 22-dic fue Predator) | El jugador |
+| Paladin 4 | Jester (antes, el 5) | **Jester** | Compañera |
+| Paladin 5 | Minotaur («Monster»; antes, el 4) | **Goblin** | Compañero |
+
+Volger y Oracle siguen igual. Desde el 23-dic están también en el Capítulo 01: textos, retratos y nombres del HUD. **Queda la voz de Volger del Capítulo 01:** en la grabación decía «Percival» en la primera frase; ahora está callado, y para que diga «Radiant» hay que volver a grabarla.
 
 ## 3. Cómo funciona cada paso
 

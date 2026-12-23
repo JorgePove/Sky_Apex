@@ -1371,9 +1371,19 @@ Petición de Jorge: rehacer desde cero el superdirigible enemigo en Blender a pa
   - Banderines de la cubierta de la brújula (solo en la planta) y banderas de los brazos de las torres (no salen en el perfil): incluidos.
   - Popa: ninguna lámina la enseña. Inventados el espejo con ventanas encendidas y sus dos turbinas.
 - **Comprobado:** sin triángulos nulos ni caras del revés a la vista; ninguna pieza suelta (solo el núcleo de las llamas, a propósito); de unos 110.000 rayos, 11 dan en superficies que casi se pisan, todas del mismo color. El `.blend` guardado abre en un Blender nuevo con sus texturas y láminas.
-- **En Unity (23-dic, cs:205-206; sin jugar).** Petición: sustituir al de antes; marcos ajustados a cañones, motores y rayo; el rayo, con el efecto del rayo del dragón del jugador y el sonido «más lento, potente, reverb y grave»; velas de tela con físicas, como la bufanda; sin más detalle de materiales ni horneado si no hacía falta.
+- **En Unity (23-dic, cs:205-206; probado por Jorge en la Galería: sus cambios, abajo).** Petición: sustituir al de antes; marcos ajustados a cañones, motores y rayo; el rayo, con el efecto del rayo del dragón del jugador y el sonido «más lento, potente, reverb y grave»; velas de tela con físicas, como la bufanda; sin más detalle de materiales ni horneado si no hacía falta.
   - **Exportar:** `node tools/blender/run.mjs tools/blender/super_airship/export_unity.py` (opciones en su cabecera). Construye el barco con `build_ship.construct()` y escribe en `Proyectos\super_airship_unity\` el casco por trozos con tres niveles de detalle y malla de sombra (764.000, 214.000 y 81.000 triángulos con los cañones), los cañones con el origen de cada pieza en su eje, `SuperAirship.json` (sitios, topes, motores, gema y velas, ya en los ejes de Unity) y `SailEnergy.png`. No hornea texturas: en Unity el color sale de la posición, como en Blender; solo van en los vértices la luz que llega de lejos y la de los rincones. Al cambiar el modelo hay que copiar los cuatro archivos al proyecto de Unity y pulsar `Sky Apex/Combat/Super Airship/Rebuild`.
-  - **Cómo quedó:** 13 cañones naranjas y 4 motores destruibles (con cada motor frena, y con el cuarto se para), la gema como blanco y origen del rayo, marcos que abrazan la silueta de cada pieza, y 12 velas simuladas. El Capítulo 01 OLD conserva el barco de antes. Todo lo demás, en el `CLAUDE.md` de Unity, «Superdirigible nuevo».
+  - **Cómo quedó:** 13 cañones naranjas y 4 motores destruibles (con cada motor frena, y con el cuarto se para), la gema como blanco y origen del rayo, y 12 velas simuladas. El Capítulo 01 OLD conserva el barco de antes. Todo lo demás, en el `CLAUDE.md` de Unity, «Superdirigible nuevo».
+- **Tanda tras probarlo (23-dic, Unity cs:207; sin jugar).** Lista de Jorge:
+  - Del barco: 1,5 veces más grande **en el juego** (1.500 m; el modelo de Blender sigue a 993, no hay que volver a exportarlo), 1.500 de vida, y los marcos de cañones, motores y gema, cuadrados como los de la artillería.
+  - Su fase del Chapter 01 - NEW tiene música propia (`supership_theme_trim_fast_01`), que entra al acabar la cinemática, cuando salen los 6 dragones.
+  - Botón «Matar a todos los enemigos» en el panel Tab, para avanzar deprisa por las fases.
+  - Todos los dragones, enemigos y compañeros, llevan el jinete y la silla del jugador, en versión ligera; la bufanda, solo el jugador.
+  - Al pasar de 1.300 km/h, cono de vapor alrededor del cuello y estampido (`sonic_boom_trim_01`). Al terminar de absorber aire, un siseo de vapor (`overheat_01_02`).
+  - **Nombres del escuadrón, los definitivos:** Paladin 1 Seraphin, 2 Lance, 3 Radiant (el jugador), 4 Jester y 5 Goblin. Ya están en todo el juego de Unity; el juego web se queda con los suyos (Percival, Minotaur).
+  - Subtítulo del juego: **IGNITE YOUR SPIRIT** (antes FIRES OF GLORY).
+  - **Pendiente:** en la voz `volger_01.wav`, Volger dice «Percival»; en Unity está callado y hay que volver a grabarla con «Radiant» (la original sigue en `assets/audio/voice/`).
+  - Para volver atrás en Unity: etiqueta `antes_tanda_23dic` (cs:206). El detalle, en el `CLAUDE.md` de Unity.
 - **Pendiente:** lo que diga Jorge al jugarlo; materiales y texturas con más detalle (lo dejó para más adelante).
 
 ## 9. Lecciones y errores resueltos
