@@ -1,6 +1,6 @@
 # Academia de Pilotos: «Primer vuelo»
 
-Versión 6, del 23-dic-2026: la misión entera, jugada («Perfecto!»), con las mejoras que ha pedido Jorge. También jugadas: «el tutorial funciona perfectamente». Después ha pedido tres cosas más, ya puestas (cs:203, sin jugar):
+Versión 6, del 23-dic-2026: la misión entera, jugada («Perfecto!»), con las mejoras que ha pedido Jorge. También jugadas: «el tutorial funciona perfectamente». Después pidió tres cosas más (cs:203, jugadas: «Está perfecto todo»):
 - **El rival, invulnerable** mientras se aprende a esquivar sus guiadas (4.2): se le puede dañar desde «Mirar al blanco» (4.3).
 - **Sin música hasta que se va la pantalla negra.** El tema entra con la primera pasada.
 - **La cámara de la 2.ª pasada tiembla la tercera parte**, y Volger y Radiant se ven nítidos en todos los planos: el desenfoque de movimiento es ahora solo del mundo.
@@ -21,7 +21,7 @@ De la versión 5 (fases 4 y 5 y el cierre) siguen los tres retoques de Jorge: en
 - **Un plano nuevo en la entrada**, que presenta a Volger y a Radiant con su cartel.
 - **La misma música** desde la primera pasada hasta el final: el tema de la Academia.
 
-Se hace en Unity por entregas: la 1 (entrada de cine, panel de teclas y fase 1; cs:197) está jugada y aprobada; la 2 (fases 2 y 3; cs:198) y los ajustes del 22-dic (cs:199) y la fase 1 y el combate rehechos (cs:200), jugados («de momento está perfecto»); las fases 4 y 5, el cierre y los tres retoques (cs:201), jugados («Perfecto!»); las mejoras del 23-dic (cs:202), jugadas («el tutorial funciona perfectamente»); y tres retoques más, en el cs:203 (sin jugar). Faltan las voces de Seraphin. Sustituye a las 7 lecciones con aros por **una sola misión de unos 18 minutos**.
+Se hace en Unity por entregas: la 1 (entrada de cine, panel de teclas y fase 1; cs:197) está jugada y aprobada; la 2 (fases 2 y 3; cs:198) y los ajustes del 22-dic (cs:199) y la fase 1 y el combate rehechos (cs:200), jugados («de momento está perfecto»); las fases 4 y 5, el cierre y los tres retoques (cs:201), jugados («Perfecto!»); las mejoras del 23-dic (cs:202), jugadas («el tutorial funciona perfectamente»); y tres retoques más (cs:203), jugados («Está perfecto todo»). Faltan las voces de Seraphin. Sustituye a las 7 lecciones con aros por **una sola misión de unos 18 minutos**.
 
 ## 1. La idea
 
@@ -549,5 +549,5 @@ Fundido y resultados: «Academia de Pilotos superada», con «Ir al Modo Histori
 1. Entrada de cine, panel de teclas y fase 1 (hecha, aprobada).
 2. Fases 2 y 3 (hecha, cs:198), los ajustes del 22-dic (cs:199) y el combate como lección práctica (cs:200): jugados.
 3. Fases 4 y 5 y el cierre (hecha, cs:201): jugada.
-4. Mejoras de Jorge, la isla con el cielo, el mar y el suelo nuevos, y los vídeos de los paneles (hecha, cs:202): jugada. Tres retoques más (cs:203): sin jugar.
+4. Mejoras de Jorge, la isla con el cielo, el mar y el suelo nuevos, y los vídeos de los paneles (hecha, cs:202), y tres retoques más (cs:203): jugado.
 5. Voces y ajuste de ritmo.
