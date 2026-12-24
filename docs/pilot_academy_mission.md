@@ -1,6 +1,8 @@
 # Academia de Pilotos: «Primer vuelo»
 
-Versión 6, del 23-dic-2026: la misión entera, jugada («Perfecto!»), con las mejoras que ha pedido Jorge. También jugadas: «el tutorial funciona perfectamente». Después pidió tres cosas más (cs:203, jugadas: «Está perfecto todo»):
+Versión 7, del 24-dic-2026: **con las voces de Seraphin**, grabadas por Jorge (109 de 110). Al grabarlas cambió algunas frases, y los textos de aquí ya son los que se oyen (en castellano, su traducción). Las reglas de cada voz están en «Las voces» (apartado 12).
+
+De la versión 6 (23-dic-2026): la misión entera, jugada («Perfecto!»), con las mejoras que ha pedido Jorge. También jugadas: «el tutorial funciona perfectamente». Después pidió tres cosas más (cs:203, jugadas: «Está perfecto todo»):
 - **El rival, invulnerable** mientras se aprende a esquivar sus guiadas (4.2): se le puede dañar desde «Mirar al blanco» (4.3).
 - **Sin música hasta que se va la pantalla negra.** El tema entra con la primera pasada.
 - **La cámara de la 2.ª pasada tiembla la tercera parte**, y Volger y Radiant se ven nítidos en todos los planos: el desenfoque de movimiento es ahora solo del mundo.
@@ -132,16 +134,16 @@ Todo seguido, sin recolocar al jugador entre pasos (solo al caer y en el plano d
 | 1 | 5 | **A ras de mar.** Cámara quieta casi en el agua. Un punto en el horizonte crece y Volger pasa por encima. La imagen tiembla con el aire |
 | 2 | 8 | **De largo y desde arriba.** Volger llega por detrás, centrado, y cruza por delante a toda velocidad: a la cámara le cuesta seguirlo, se queda atrás y casi se le escapa por la izquierda (22-dic). Lo recupera ya de espaldas, hacia las montañas. Tiembla poco (23-dic: era «demasiado agresivo») |
 | 3 | 6,7 | **La presentación, sostenido y en diagonal desde arriba** (22-dic). Volger y Radiant en primer plano, con la cámara temblando. En la esquina que dejan libre, grande y en blanco, se escribe a máquina: **PALADIN 3** / DRAGÓN: VOLGER / PILOTO: RADIANT. Dos segundos después de la última letra, el plano siguiente |
-| 4 | 7 | **Sostenido, en diagonal desde delante.** La cámara va con ellos, algo por encima: Volger con las alas abiertas y Radiant en la silla, sobre el mar. Tiembla un poco todo el rato |
-| 5 | 5 | **Junto al ala.** La cámara vuela con él, con el sol del amanecer detrás de la membrana |
+| 4 | 8,1 | **Sostenido, en diagonal desde delante.** La cámara va con ellos, algo por encima: Volger con las alas abiertas y Radiant en la silla, sobre el mar. Tiembla un poco todo el rato |
+| 5 | 5,2 | **Junto al ala.** La cámara vuela con él, con el sol del amanecer detrás de la membrana |
 | 6 | 5 | **En la silla.** De cerca: Radiant agachado sobre la silla, el casco y la bufanda al viento |
 | 7 | 9 | **Hasta el juego.** Desde lejos y por delante, la cámara lo rodea y avanza hasta la cámara de juego, en 3.ª persona |
 
-Los tres primeros van sin voz: solo viento, alas, un rugido al pasar y el tecleo del cartel. Seraphin entra en el 4.
+Los tres primeros van sin voz: solo viento, alas, un rugido al pasar y el tecleo del cartel. Seraphin entra en el 4, que dura hasta que acaba su primera frase; la cámara vuelve a la de juego con la última (24-dic).
 
 > **Seraphin:** «Radiant, aquí Seraphin, desde la torre. Os veo a los dos, y da gusto veros volar.»
 > **Seraphin:** «Hoy es tu vuelo de evaluación: primero, volar; después, combatir.»
-> **Seraphin:** «Respira hondo y disfrútalo. Te lo has ganado.»
+> **Seraphin:** «Respira hondo y disfrútalo. Te lo has ganado. Sé que es tu momento.»
 > **Seraphin:** «Yo te guío desde aquí, y Volger hará el resto. Confío en los dos.»
 
 Bandas fuera, control para el jugador y entra el tema de la Academia.
@@ -153,22 +155,22 @@ Bandas fuera, control para el jugador y entra el tema de la Academia.
 Sin objetivo en pantalla, sin blancos y con las armas cerradas. En 3.ª persona.
 
 ### 1.1 Dirigir el dragón
-> **Seraphin:** «Volger es todo tuyo. Mueve la mira hacia donde quieras ir y él te seguirá.»
+> **Seraphin:** «Volger es todo tuyo. Mueve la mira hacia donde quieras ir y él seguirá esa dirección.»
 
 `Panel: [ratón, mover · stick dcho.] Dirigir` · en verde: 1,2 s con la mira a un lado
 - **Se detecta:** ha girado 90° en total, sumando los dos lados, y ha subido o bajado 20°.
 - **Si tarda:** «Con calma, no hace falta forzarlo. Apunta a un lado y dale un segundo: él te sigue.»
-- **Al lograrlo:** «Eso es. Tú miras y él vuela: hacéis buena pareja. Date una vuelta por la bahía, sin prisa.»
+- **Al lograrlo:** «Eso es. Tú miras y él vuela: hacéis buena pareja. Date una vuelta por la bahía, no hay prisa.»
 
 Diez segundos sin radio, para volar por gusto (23-dic; antes, quince).
 
 ### 1.2 Velocidad: frenar y luego acelerar
 En este orden (22-dic), para acabar yendo rápido.
-> **Seraphin:** «Vamos con la velocidad. Primero, frena: mantenlo, y Volger se irá calmando.»
+> **Seraphin:** «Vamos con la velocidad. Primero, frena: mantenlo, y Volger empezará a aflojar.»
 
 `Panel: [S, mantener · stick izq. ↓] Frenar` · en verde: 1,2 s pulsada · late SPEED
 - **Se detecta:** 1,2 s frenando; se cumple al soltar la tecla. Si la sigue manteniendo, al bajar a 260 km/h (o al quedarse en hover).
-- **Si tarda:** «Mantenlo pulsado, sin miedo. Frena abriendo las alas.»
+- **Si tarda:** «Mantenlo pulsado, sin miedo. Seguirá frenando con las alas abiertas.»
 
 > **Seraphin:** «Muy bien. Y ahora, al revés: mantén y déjalo correr, que lo está deseando.»
 > **Si no ha llegado a frenar:** «Vamos con lo contrario: mantén y déjalo correr.»
@@ -176,49 +178,49 @@ En este orden (22-dic), para acabar yendo rápido.
 `Panel: [W, mantener · stick izq. ↑] Acelerar` · en verde: 1,2 s pulsada
 - **Se detecta:** 1,2 s acelerando; se cumple al soltar la tecla o al llegar a 900 km/h.
 - **Si tarda:** «Mantenlo un poco más, sin miedo. A Volger le sobran fuerzas.»
-- **Al lograrlo:** «¡Eso es! Mientras se lo pidas, corre; si lo sueltas, vuelve a su paso.» y «Un consejo: deprisa gira muy abierto; despacio, casi sobre sí mismo.»
+- **Al lograrlo:** «¡Eso es! Mientras se lo pidas, correrá; si lo sueltas, volverá a su velocidad de crucero.» y «Un truco: deprisa gira más abierto; ve más despacio y girará casi sobre sí mismo.»
 
 ### 1.3 Subir y picar
-> **Seraphin:** «¿Ves esas nubes? Sube a por ellas. La vista merece la pena.»
+> **Seraphin:** «Y ahora, ¿ves esas nubes? Sube a por ellas. La vista merece la pena.»
 
 `Panel: [ratón, mover · stick dcho.] Subir` (y luego, `Bajar en picado`) · en verde: 1 s con el morro arriba (o abajo) · ayuda: `[W] [S] Acelerar y frenar` · late ALT
 - **Mientras sube y se frena:** «Al subir pierde velocidad. Es normal: ayúdale acelerando.»
 - **Se detecta:** 350 m más alto que al empezar.
 
-> **Seraphin:** «Mira abajo un momento. Todo eso es nuestro hogar... y lo que defendemos.»
+> **Seraphin:** «Mira abajo un momento. Todo eso es nuestro hogar... y lo que debemos defender.»
 
 Tres segundos de silencio con la isla entera a la vista.
-> **Seraphin:** «Y ahora, lo mejor: déjate caer hacia el agua.»
+> **Seraphin:** «Y ahora, lo mejor: déjate caer en picado hacia el agua.»
 
 - **Se detecta:** baja 300 m y pasa de 650 km/h.
-- **Si se acerca demasiado al mar:** «¡Morro arriba!»
+- **Si se acerca demasiado al mar:** «¡Morro arriba, Radiant!»
 - **Al lograrlo:** Volger ruge. «¡Así se hace! Recuérdalo: la altura es velocidad guardada para cuando te haga falta.»
 
 ### 1.4 Primera y tercera persona
-> **Seraphin:** «Prueba a bajarte la visera y mira el cielo desde la silla. No hay nada igual.»
+> **Seraphin:** «Bien, ahora prueba a bajarte la visera y mira el cielo desde la silla. No hay nada igual.»
 
 `Panel: [C · cruceta ↑] Cambiar de cámara` · en verde: 1 s en 1.ª persona
 - **Se detecta:** pasa a 1.ª persona y se queda 2 s.
-- **Si tarda:** «Cambia de vista, Radiant. Te va a gustar.»
+- **Si tarda:** «Cambia de vista, Radiant. Créeme, te va a gustar.»
 - **Al lograrlo:** «Esa es la vista del jinete. Quédate con la que más te guste y cambia cuando quieras.»
 
 Diez segundos sin radio, para probar las dos. Desde aquí la cámara es cosa del jugador, y nada vuelve a cambiarla.
 
 ### 1.5 Alabeo y esquiva
-> **Seraphin:** «Ahora, túmbalo de lado. Sin miedo: no cambia de rumbo, solo de postura.»
+> **Seraphin:** «Bien, siguiente lección: ahora, ponlo de lado. Sin miedo: no cambia de rumbo, solo de postura.»
 
 `Panel: [Q] [E] · stick izq. ←→  Alabear` · en verde: 1 s alabeando · ayuda: `[X, mantener · cruceta ↓] Nivelar`
 - **Se detecta:** 70° de inclinación a cualquier lado. Nivelar no se pide: el dragón se endereza solo.
-- **Al lograrlo:** «Muy bien. Si lo sueltas, se endereza solo: también él cuida de ti.»
+- **Al lograrlo:** «Muy bien. Si lo sueltas, se enderezará solo. También él cuida de ti, Radiant.»
 
-> **Seraphin:** «Esto otro es un quiebro: de lado y de golpe. Yo te digo hacia dónde.»
-> **Seraphin:** «¡Derecha!»
-> **Seraphin:** «¡Izquierda!»
+> **Seraphin:** «Lo siguiente es un quiebro: de lado y rápido, todo de golpe. Espera a mi orden y te diré hacia dónde.»
+> **Seraphin:** «¡Vale! ¡Esquiva a la derecha!»
+> **Seraphin:** «¡Ahora! ¡Esquiva a la izquierda!»
 
-`Panel: [D] · RB  Esquivar`, con «¡Derecha!», y luego `[A] · LB  Esquivar`, con «¡Izquierda!» · en verde: al esquivar
+`Panel: [D] · RB  Esquivar`, con «¡Vale! ¡Esquiva a la derecha!», y luego `[A] · LB  Esquivar`, con «¡Ahora! ¡Esquiva a la izquierda!» · en verde: al esquivar
 Mientras lo explica no hay teclas en pantalla: la primera sale cuando dice el lado (22-dic, Jorge).
 - **Se detecta:** una esquiva a cada lado.
-- **Si va al lado contrario:** «Casi. Hacia el otro lado, Radiant.»
+- **Si va al lado contrario:** «¡Casi! Hacia el otro lado, Radiant. Vamos a probar otra vez.»
 - **Si tarda:** «De golpe, como si esquivaras un puñetazo. Tú puedes.»
 - **Al lograrlo:** «¡Buenos reflejos! Eso te salvará más veces que tus armas.»
 
@@ -227,20 +229,20 @@ Mientras lo explica no hay teclas en pantalla: la primera sale cuando dice el la
 ## 7. Fase 2 · Blancos en el aire
 
 ### 2.1 A la acción
-> **Seraphin:** «Voláis como si llevarais años juntos. Toca pasar a la acción, Radiant.»
+> **Seraphin:** «Voláis como si llevarais años juntos. Y ahora toca pasar a la acción, Radiant.»
 > **Seraphin:** «En el campo de prácticas, la Academia conjura ilusiones arcanas: parecen enemigos, pero dentro no hay nadie.»
-> **Seraphin:** «Está al sur, en esa columna de luz. También la tienes en la brújula y en el minimapa.»
+> **Seraphin:** «Ve hacia el sur, a esa columna de luz. También la tienes en la brújula y en el minimapa.»
 
 Laten la brújula y el minimapa, con el rombo dorado, y la columna de luz se alza sobre el campo de prácticas. Objetivo: «Ve al campo de prácticas».
 
 ### 2.2 Boost y Energía
-> **Seraphin:** «Y de camino, un regalo: Volger corre mucho más de lo que has visto. ¡Suéltalo!»
+> **Seraphin:** «Y de camino, un regalo: Volger puede correr mucho más de lo que has visto. ¡Suéltalo!»
 
 `Panel: [Shift, mantener · A] Boost` · en verde: 1,2 s de boost · late la barra de Energía
 - **Se detecta:** 2,5 s de boost en total.
-- **Si tarda:** «Mantenlo un poco más y déjalo correr.»
-- **Al lograrlo:** «¡Así se vuela! Pero ojo: correr y escupir fuego gastan su Energía. Si le dejas respirar, vuelve.»
-- **Si la agota:** «Se ha quedado sin aliento. Dale unos segundos y estará como nuevo.»
+- **Si tarda:** «Vamos, Radiant. Mantenlo un poco más... déjalo correr.»
+- **Al lograrlo:** «¡Así se vuela! Pero ojo: correr y escupir fuego gastan su Energía. Déjale respirar y se irá recargando poco a poco.»
+- **Si la agota:** «Tu dragón se ha quedado sin aliento. Dale unos segundos y estará como nuevo.»
 
 ### 2.3 El primero: un dirigible solo
 Cerca de la marca, una luz dibuja un dirigible delante del jugador: sin cañones, de costado y cruzando despacio, a unos 2,4 km (23-dic: 1,5 km más lejos que antes, para que dé tiempo a leer y a ver el botón). Es el primer uso del ataque. Aparece más lejos cuanto más deprisa vaya, para que siempre tenga tiempo de verlo y apuntar, y no lleva marco hasta que está formado.
@@ -252,8 +254,8 @@ Dos segundos y medio después se abre el disparo. Objetivo: «Derriba el dirigib
 > **Seraphin:** «Acércate, apunta y dispara. Es todo tuyo.»
 
 `Panel: [ratón, clic izq. · RT] Disparar` · en verde: tres disparos
-- **Al fallar varios tiros, o a los 5 s:** «Casi lo tienes. Dispara adonde va a estar, no adonde está: apunta al círculo.»
-- **Si dispara desde muy lejos:** «Acércate un poco más. Desde ahí, el fuego se pierde por el camino.»
+- **Al fallar varios tiros, o a los 5 s:** «Casi lo tienes. Dispara adonde va a estar, no adonde está: apunta al circulito que lleva delante.»
+- **Si dispara desde muy lejos:** «Acércate un poco más. Desde tan lejos, el fuego se pierde por el camino.»
 - **Se detecta:** el dirigible cae.
 - **Al lograrlo:** «Tu primer derribo. Enhorabuena, Radiant: sabía que podías.»
 
@@ -263,10 +265,10 @@ Otro, con cañones en los costados, aparece delante y le persigue. Es la primera
 > **Seraphin:** «Entra por la proa o por la popa y no podrá darte.»
 
 `Panel: [ratón, clic izq. · RT] Disparar` · ayuda: `[A] [D] · LB RB  Esquivar`
-- **Al primer impacto:** Volger gruñe y late Vida. «Te han dado, pero aguantas bien. Si pasas un rato sin que te toquen, la Vida vuelve sola.»
+- **Al primer impacto:** Volger gruñe y late Vida. «Te han dado, pero aguantas bien. Si pasas un rato sin que te toquen, la Vida empezará a recuperarse.»
 - **Se detecta:** el dirigible cae.
 - **Al lograrlo, casi sin daño:** «Impecable. Has elegido muy bien el ángulo.»
-- **Al lograrlo, muy tocado:** «Te ha dado guerra, pero lo has conseguido. Recupera el aliento.»
+- **Al lograrlo, muy tocado:** «Te ha dado guerra, pero lo has conseguido. Ahora, recupera el aliento.»
 
 **Punto de control:** «Blancos en el aire».
 
@@ -275,10 +277,10 @@ Otro, con cañones en los costados, aparece delante y le persigue. Es la primera
 ## 8. Fase 3 · Blancos en tierra
 
 ### 3.1 Quieto en el aire: hover
-> **Seraphin:** «Ahora, blancos en tierra. Te marco el campo de tiro, un poco más al sur.»
+> **Seraphin:** «Ahora, blancos en tierra. Te abro el campo de tiro, un poco más al sur.»
 
 Objetivo: «Ve al campo de tiro». Al acercarse de cara a la marca, a kilómetro y medio como poco (fuera del alcance de lo que va a aparecer):
-> **Seraphin:** «Para aquí. Frena hasta el final, o pídeselo de golpe, y Volger se quedará quieto en el aire.»
+> **Seraphin:** «Para aquí. Frena hasta el final, o pídele directamente que se pare, y Volger se quedará quieto en el aire.»
 
 `Panel: [Ctrl izq. · B] Quedarse en el aire (hover)` · en verde: 1 s en hover · ayuda: `[S, mantener · stick izq. ↓] ...o frenar hasta el final`
 - **Se detecta:** 1,5 s en hover, por cualquiera de los dos caminos.
@@ -287,7 +289,7 @@ Objetivo: «Ve al campo de tiro». Al acercarse de cara a la marca, a kilómetro
 - **Mientras llega, o si va hacia otro lado:** «Ve hacia la marca, Radiant. Los blancos aparecerán delante de ti.»
 
 Con el dragón quieto y mirando, aparecen las tres torres delante, una detrás de otra.
-> **Seraphin:** «Muy bien. Así se mira antes de atacar: tres torres, y las tres disparan.»
+> **Seraphin:** «Muy bien. Así puedes mirar a tu alrededor antes de atacar. Hay tres torres, y todas disparan.»
 > **Seraphin:** «Cuando quieras volver a volar, púlsalo otra vez.»
 
 `Panel: [Ctrl izq. · B] Volver a volar`
@@ -298,8 +300,8 @@ Objetivo: «Destruye las torres (0/3)». La primera, como quiera.
 > **Seraphin:** «Entra deprisa, dispara y sal. Que no les dé tiempo a apuntarte.»
 
 Al caer la primera se abre la llamarada:
-> **Seraphin:** «¡Una menos! La siguiente, de cerca: enséñame lo que Volger lleva dentro.»
-> **Seraphin:** «Cuando salga la llama encima de su marco, la tienes a tiro.»
+> **Seraphin:** «¡Una menos! La siguiente, de cerca: enséñame lo que Volger sabe hacer.»
+> **Seraphin:** «Cuando salga el icono de la llama encima del marco de un enemigo, lo tienes a tiro.»
 
 `Panel: [ratón, clic izq. · RT] Disparar` y, tras la primera, `[ratón, clic dcho., mantener · LT] Llamarada` (disparar, de ayuda) · en verde: 0,8 s de llamarada
 - **Si se acerca demasiado al suelo:** «¡Cuidado con el suelo!»
@@ -339,7 +341,7 @@ Hecha en el cs:201 (22-dic). Los blancos aparecen siempre delante del jugador, e
 
 ### 4.1 Los que se alejan: grupo 2 y guiadas · PANEL 2
 Dos dirigibles aparecen a 2,5 km y se alejan. Objetivo: «Alcánzalos (0/2)».
-> **Seraphin:** «Dos más, y esta vez se alejan. Están lejos para el disparo, pero Volger tiene algo perfecto para esto.»
+> **Seraphin:** «Dos más, y esta vez se alejan. Están lejos para tus ataques básicos, pero Volger tiene justo lo que necesitas.»
 
 **PANEL 2 · Grupo 2: guiadas** (al acabar la frase)
 Vídeo: gira la mira, el marco se pone rojo y la guiada persigue al dirigible.
@@ -355,7 +357,7 @@ Debajo, el dibujo de los dos grupos, con los iconos del HUD, su botón y su nomb
 
 `Panel: [ratón, rueda · cruceta →] Cambiar de grupo` · `[ratón, clic izq. · RT] Lanzar guiada` · ayuda: `[ratón, clic central · Y] Elegir otro blanco` · en verde: al lanzar una · laten los iconos de las armas
 - **Se detecta:** los dos caen. Aparte, se apunta si alguna guiada ha dado.
-- **Si tarda y aún no ha lanzado ninguna:** «Segundo grupo, Radiant. Apunta, espera al rojo y suéltala.»
+- **Si tarda y aún no ha lanzado ninguna:** «Segundo grupo. Apunta, espera a la señal roja de fijado y suéltala.»
 - **Si dispara dos veces sin fijar:** «Con calma, espera al rojo. Sin fijar, no sale.»
 - **Al lograrlo con guiadas:** «Una para cada uno. Así da gusto.»
 - **Al lograrlo a la carrera, con el disparo:** «¡Cazados a la carrera! Eso también vale. Las guiadas, para el próximo.»
@@ -371,7 +373,7 @@ El rival mete el turbo, se aleja y, a 1,7 km, se da la vuelta.
 Salta «TE ESTÁN FIJANDO» y Volger gruñe.
 > **Seraphin:** «Te está fijando, Radiant.»
 
-Lanza la guiada. Con ella ya en el aire, el juego se congela.
+Mientras le fija, el rival se aparta un poco más, lo justo para que esa primera guiada tarde lo que dura el «Espera... espera...» (24-dic; medido: 2,65 km a 600 km/h y 3,2 a 1.000). Las siguientes salen de 1,7 km, como antes. Lanza la guiada. Con ella ya en el aire, el juego se congela.
 
 **PANEL 3 · Esquivar una guiada**
 Vídeo: la guiada llega, el dragón esquiva en el último momento y ella pasa de largo.
@@ -382,7 +384,7 @@ Vídeo: la guiada llega, el dragón esquiva en el último momento y ella pasa de
 *«Si esquivas demasiado pronto, le da tiempo a corregir y te alcanza.»*
 
 Al volver, la guiada sigue su camino. Las teclas, de momento, solo en la esquina.
-> **Seraphin:** «Estoy contigo. Espera... espera...»
+> **Seraphin:** «Espera... espera...»
 > **Seraphin:** «¡AHORA!»
 
 `Panel: [A] [D] · LB RB  Esquivar` · en el centro, y latiendo, solo con el «¡AHORA!» · en verde: al esquivar
@@ -391,10 +393,10 @@ El «¡AHORA!» corta lo que esté sonando y sale justo antes de los 300 m, cont
 - **El rival no recibe daño en este paso** (23-dic): los disparos le dan, pero no le hacen nada. El duelo es en 4.3.
 - **Se detecta:** la guiada se pierde sin darte. A menos de 300 m, esquivar funciona siempre: antes, viniendo de frente, a veces te alcanzaba igual (arreglado para todo el juego).
 - **Si te da:** «Te ha dado, pero sigues en el aire. Espera a tenerla encima y quiebra de golpe.» El dragón lanza otra a los 5 s.
-- **Si te da por adelantarte:** «Te has adelantado, y ha corregido. Aguanta hasta oírme y quiebra de golpe.»
+- **Si te da por adelantarte:** «Demasiado pronto: te ha dado. Aguanta hasta oírme y quiebra de golpe.»
 - **La segunda vez:** «Casi. Viene otra: cuando me oigas, no lo pienses.»
 - **A la tercera, la misión sigue:** «Al principio cuesta, y es normal. Ya has visto el momento: te saldrá.»
-- **Al lograrlo:** «¡Justo a tiempo! Qué sangre fría.»
+- **Al lograrlo:** «¡Justo a tiempo! Qué sangre fría, piloto.»
 
 Mientras dura la lección se le puede disparar, pero no baja de la mitad de la Vida.
 
@@ -404,7 +406,7 @@ El mismo dragón entra a combatir, con toda la Vida, y te rodea. Mirarlo sin per
 
 `Panel: [F, mantener · Y] Mirar al blanco` · ayuda: `[ratón, rueda · cruceta →] Cambiar de grupo` · `[ratón, clic izq. · RT] Disparo o guiada` · en verde: 1,4 s mirándolo
 - **Se detecta:** 1,4 s mirándolo mientras se mueve. Si lo derriba sin usarlo, también vale.
-- **Si tarda, y lo tiene fuera de la pantalla:** «No lo tienes a la vista. Búscalo con calma.»
+- **Si tarda, y lo tiene fuera de la pantalla:** «No lo tienes a la vista. Búscalo otra vez.»
 - **Al lograrlo:** «Ahí lo tienes. Ahora es tuyo.» (Si ya lo ha derribado, se la calla.)
 
 Después aconseja según lo que pase, una frase cada 8 s como mucho:
@@ -412,7 +414,7 @@ Después aconseja según lo que pase, una frase cada 8 s como mucho:
 | Situación | Seraphin |
 |---|---|
 | Lo tienes delante y lejos | «Lo tienes lejos y de frente: buen momento para una guiada.» |
-| Huye cerca de ti | «Pégate a él. Primer grupo, y apunta al círculo.» |
+| Huye cerca de ti | «Pégate a él. Usa el grupo uno y apunta al círculo.» |
 | Esquiva tu guiada | «La ha esquivado. Los buenos saben hacerlo, y tú también. Otra.» |
 | Tienes poca Vida | «Volger está herido. Aléjate un poco y deja que se recupere: no hay prisa.» |
 
@@ -428,8 +430,8 @@ Hecha en el cs:201 (22-dic).
 
 ### 5.1 Cuatro en línea: el rayo · PANEL 4
 Cuatro dirigibles aparecen en línea, a 4 km y de proa. De frente no pueden dispararte. Objetivo: «Derriba los cuatro (0/4)».
-> **Seraphin:** «Cuatro a la vez, en línea. Uno a uno, tardarías demasiado.»
-> **Seraphin:** «Es hora de contarte el secreto de Volger.»
+> **Seraphin:** «Bien, ahora cuatro blancos a la vez, en línea. Uno a uno, tardarías demasiado.»
+> **Seraphin:** «Es hora de que conozcas el arma secreta de Volger.»
 
 **PANEL 4 · Rayo de fuego**
 Vídeo: el dragón vuela de frente a la fila, carga y la barre de lado a lado.
@@ -446,16 +448,16 @@ Debajo, el mismo dibujo de los dos grupos, con el 2 encendido.
 
 Al abrir el panel la Energía se llena, para no hacer esperar. Hasta entonces el rayo no sale.
 - **Se detecta:** ha lanzado el rayo, y ha acabado. Los que queden en pie se suman al último ejercicio; no hay que repetirlo.
-- **Si tarda y aún no lo ha lanzado:** «Segundo grupo, y la Energía llena. Cuando quieras, Radiant.»
+- **Si tarda y aún no lo ha lanzado:** «Usa el grupo dos, con la Energía llena, cuando quieras, Radiant.»
 - **Si lo pide sin la Energía llena:** «Todavía no: el rayo pide la Energía llena. Dale unos segundos.»
-- **Si los derriba a todos sin usarlo:** «Los cuatro, y sin el rayo. Aun así, quiero verlo: suéltalo al aire.»
-- **Al lograrlo:** «Vaya... Eso va directo al informe. Con letras grandes.»
-- **Si el rayo no derriba a ninguno:** «Impresiona, ¿verdad? Los que quedan, a tu manera.» Y si ya no quedaba nadie: «Impresiona, ¿verdad? Guárdalo para cuando haga falta de verdad.»
+- **Si los derriba a todos sin usarlo:** «Los cuatro, y sin el rayo. Aun así, quiero verlo: que arda a cielo abierto.»
+- **Al lograrlo:** «Vaya... Eso sí que va directo al informe. Con letras grandes.»
+- **Si el rayo no derriba a ninguno:** «Impresiona, ¿verdad? Los que quedan son tuyos. Hazlo a tu manera.» Y si ya no quedaba nadie: «Impresiona, ¿verdad? Guárdalo para cuando haga falta de verdad, Radiant.»
 
 ### 5.2 Sin Energía: absorber aire · PANEL 5
 El rayo siempre deja la Energía a cero. Justo entonces aparece el último grupo: tres dirigibles y otro dragón, que esperan a 4 km sin atacar.
-> **Seraphin:** «Queda el último ejercicio, y Volger está sin Energía.»
-> **Seraphin:** «Puede tragar aire para rehacerse. Os cuesta Vida a los dos, así que con cabeza.»
+> **Seraphin:** «Queda el último ejercicio, y ahora Volger está sin Energía.»
+> **Seraphin:** «Puede tragar aire para rehacerse. Le costará Vida, así que con cabeza.»
 
 La Energía no vuelve sola hasta cerrar el panel.
 
@@ -471,16 +473,16 @@ Vídeo, desde la silla: en los dos medidores baja la Vida y sube la Energía, a 
 `Panel: [R, mantener · X] Absorber aire` · en verde: 1,6 s absorbiendo · laten las dos barras
 - **Se detecta:** 1,6 s absorbiendo.
 - **Si espera a que se recupere sola:** «También puedes esperar a que vuelva sola, si te dan un respiro.» Y se sigue.
-- **Al lograrlo:** «Con eso basta. Cuídalo.»
+- **Al lograrlo:** «Con eso basta, Radiant. No dejes que su Vida baje demasiado.»
 
 ### 5.3 El cielo es tuyo
 Final sin consejos, con todas las armas y contra tres dirigibles y un dragón a la vez. Objetivo: «Acaba con todos (0/4)».
-> **Seraphin:** «Ya no necesitas que te diga nada. Este cielo es tuyo, Radiant.»
+> **Seraphin:** «Ya no necesitas que te diga nada más. Este cielo es tuyo, piloto.»
 
 El panel de teclas se queda con el resumen de las armas: grupo 1, grupo 2, cambiar de grupo, mirar al blanco y absorber.
-- **Al caer el tercero:** «Solo queda uno. ¡Vamos!»
+- **Al caer el tercero:** «¡Solo queda uno! ¡Vamos!»
 - **Con poca Vida:** «Volger está herido. Aléjate un poco y deja que se recupere: no hay prisa.»
-- **Si pasan 90 s sin un derribo:** «No hace falta ir a por todos a la vez. Elige uno y, luego, el siguiente. Vas bien.»
+- **Si pasan 90 s sin un derribo:** «No hace falta ir a por todos a la vez. Elige uno y, luego, el siguiente. Vas bien. Sigue así.»
 - **Se detecta:** no queda ninguno (ni de los cuatro del rayo).
 
 ---
@@ -489,8 +491,8 @@ El panel de teclas se queda con el resumen de las armas: grupo 1, grupo 2, cambi
 
 Hecho en el cs:201 (22-dic; el último plano, cambiado el 23-dic para que la frase final no caiga sobre el sol). Radiant y Volger, a cámara lenta sobre el mar del este, con las últimas motas de luz apagándose alrededor. Un plano por frase: en diagonal desde delante, de cerca en la silla y, por detrás, alejándose hacia el sol.
 > **Seraphin:** «Y con eso, evaluación terminada. No me queda nada que enseñarte desde la torre.»
-> **Seraphin:** «Volved a casa: el escuadrón os guarda sitio en la mesa.»
-> **Seraphin:** «Mañana patrullamos Skyreach, y te quiero a mi lado... Paladin 3.»
+> **Seraphin:** «Volved ya a casa: el escuadrón os guarda sitio en la mesa.»
+> **Seraphin:** «Mañana patrullamos las montañas de Skyreach, y te quiero a mi lado... Paladin 3.»
 
 Fundido y resultados: «Academia de Pilotos superada», con «Ir al Modo Historia», «Menú principal» y «Repetir la Academia». Se puede saltar con Intro.
 
@@ -521,11 +523,13 @@ Fundido y resultados: «Academia de Pilotos superada», con «Ir al Modo Histori
 
 ## 12. Las voces
 
-- Son unas 105 frases, escritas para grabarse: cortas y sin nombrar teclas.
-- Las que van con > suenan siempre. Las de «si tarda», «si te da» y parecidas, solo cuando pasa.
-- **Al aprobar el español**, preparo la lista en inglés con el nombre de archivo de cada frase, para que las grabes de una tanda.
-- Mientras no haya voz, cada frase sale solo con texto. La misión se puede jugar sin esperar a las grabaciones.
-- «¡AHORA!», «¡Derecha!» e «¡Izquierda!» van en archivos sueltos, porque tienen que saltar al momento.
+Grabadas por Jorge con ElevenLabs y puestas en Unity el 24-dic-2026: `Audio/Voice/PilotAcademy/seraphin_academy_001`…`110`, con el número del guion de voces (`docs/seraphin_academy_voice_script.docx`).
+- Son 110 frases, cortas y sin nombrar teclas. Las que van con > suenan siempre; las de «si tarda», «si te da» y parecidas, solo cuando pasa.
+- **El cuadro de texto dura exactamente lo que su voz**, con la frase entera desde el principio. Si se pausa el juego, los dos esperan.
+- **Los avisos no esperan:** «¡Morro arriba!», «¡AHORA!» y «¡Cuidado con el suelo!» cortan lo que se esté diciendo y arrancan sin el silencio del principio del archivo.
+- **Volumen igualado** con el de Seraphin en el Capítulo 01 (venían unos 9 dB más altas); los avisos, un poco por encima.
+- **Falta una, la 029** («De golpe, como si esquivaras un puñetazo. Tú puedes.», 1.5, si tarda en esquivar): no venía en el .rar. Hasta que esté, sale solo con texto; basta con dejar el archivo en esa carpeta y rehacer los datos.
+- «Kid» no se traduce en los subtítulos: el castellano de Radiant es neutro en toda la misión.
 
 ## 13. Lo que sigue en pie sin que lo hayas comentado
 
@@ -554,4 +558,4 @@ Fundido y resultados: «Academia de Pilotos superada», con «Ir al Modo Histori
 2. Fases 2 y 3 (hecha, cs:198), los ajustes del 22-dic (cs:199) y el combate como lección práctica (cs:200): jugados.
 3. Fases 4 y 5 y el cierre (hecha, cs:201): jugada.
 4. Mejoras de Jorge, la isla con el cielo, el mar y el suelo nuevos, y los vídeos de los paneles (hecha, cs:202), y tres retoques más (cs:203): jugado.
-5. Voces y ajuste de ritmo.
+5. Voces de Seraphin y ajuste de ritmo (hecha el 24-dic; sin jugar).
