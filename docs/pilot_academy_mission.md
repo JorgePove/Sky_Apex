@@ -527,8 +527,8 @@ Grabadas por Jorge con ElevenLabs y puestas en Unity el 24-dic-2026: `Audio/Voic
 - Son 110 frases, cortas y sin nombrar teclas. Las que van con > suenan siempre; las de «si tarda», «si te da» y parecidas, solo cuando pasa.
 - **El cuadro de texto dura exactamente lo que su voz**, con la frase entera desde el principio. Si se pausa el juego, los dos esperan.
 - **Los avisos no esperan:** «¡Morro arriba!», «¡AHORA!» y «¡Cuidado con el suelo!» cortan lo que se esté diciendo y arrancan sin el silencio del principio del archivo.
-- **Volumen igualado** con el de Seraphin en el Capítulo 01 (venían unos 9 dB más altas); los avisos, un poco por encima.
-- **Falta una, la 029** («De golpe, como si esquivaras un puñetazo. Tú puedes.», 1.5, si tarda en esquivar): no venía en el .rar. Hasta que esté, sale solo con texto; basta con dejar el archivo en esa carpeta y rehacer los datos.
+- **Volumen:** el que traían de la grabación, igualadas entre ellas; los avisos, un poco por encima. (El 24-dic se bajaron 9 dB, al nivel del Capítulo 01, y se perdían con el viento y los disparos; el 25-dic, Jorge los recuperó.)
+- **Falta una, la 029** («De golpe, como si esquivaras un puñetazo. Tú puedes.», 1.5, si tarda en esquivar): no venía en el .rar, y Jorge la deja fuera por ahora (25-dic). Sale solo con texto; basta con dejar el archivo en esa carpeta y rehacer los datos.
 - «Kid» no se traduce en los subtítulos: el castellano de Radiant es neutro en toda la misión.
 
 ## 13. Lo que sigue en pie sin que lo hayas comentado
@@ -558,4 +558,4 @@ Grabadas por Jorge con ElevenLabs y puestas en Unity el 24-dic-2026: `Audio/Voic
 2. Fases 2 y 3 (hecha, cs:198), los ajustes del 22-dic (cs:199) y el combate como lección práctica (cs:200): jugados.
 3. Fases 4 y 5 y el cierre (hecha, cs:201): jugada.
 4. Mejoras de Jorge, la isla con el cielo, el mar y el suelo nuevos, y los vídeos de los paneles (hecha, cs:202), y tres retoques más (cs:203): jugado.
-5. Voces de Seraphin y ajuste de ritmo (hecha el 24-dic; sin jugar).
+5. Voces de Seraphin y ajuste de ritmo (hecha el 24-dic, cs:220; jugada: «Está todo perfecto»), y las voces, 9 dB más altas (25-dic, cs:221; sin jugar).
