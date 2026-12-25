@@ -558,4 +558,4 @@ Grabadas por Jorge con ElevenLabs y puestas en Unity el 24-dic-2026: `Audio/Voic
 2. Fases 2 y 3 (hecha, cs:198), los ajustes del 22-dic (cs:199) y el combate como lección práctica (cs:200): jugados.
 3. Fases 4 y 5 y el cierre (hecha, cs:201): jugada.
 4. Mejoras de Jorge, la isla con el cielo, el mar y el suelo nuevos, y los vídeos de los paneles (hecha, cs:202), y tres retoques más (cs:203): jugado.
-5. Voces de Seraphin y ajuste de ritmo (hecha el 24-dic, cs:220; jugada: «Está todo perfecto»), y las voces, 9 dB más altas (25-dic, cs:221; sin jugar).
+5. Voces de Seraphin y ajuste de ritmo (hecha el 24-dic, cs:220; jugada: «Está todo perfecto»), y las voces, 9 dB más altas (25-dic, cs:221; jugada: «Está perfecto así»).
