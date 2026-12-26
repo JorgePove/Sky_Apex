@@ -193,7 +193,7 @@ Tres segundos de silencio con la isla entera a la vista.
 > **Seraphin:** «Y ahora, lo mejor: déjate caer en picado hacia el agua.»
 
 - **Se detecta:** baja 300 m y pasa de 650 km/h.
-- **Si se acerca demasiado al mar:** «¡Morro arriba, Radiant!»
+- **Si se acerca demasiado al mar:** «¡Morro arriba, Radiant!» (una sola vez en toda la misión, entre este aviso y el de «¡Cuidado con el suelo!»; 26-dic)
 - **Al lograrlo:** Volger ruge. «¡Así se hace! Recuérdalo: la altura es velocidad guardada para cuando te haga falta.»
 
 ### 1.4 Primera y tercera persona
@@ -304,7 +304,7 @@ Al caer la primera se abre la llamarada:
 > **Seraphin:** «Cuando salga el icono de la llama encima del marco de un enemigo, lo tienes a tiro.»
 
 `Panel: [ratón, clic izq. · RT] Disparar` y, tras la primera, `[ratón, clic dcho., mantener · LT] Llamarada` (disparar, de ayuda) · en verde: 0,8 s de llamarada
-- **Si se acerca demasiado al suelo:** «¡Cuidado con el suelo!»
+- **Si se acerca demasiado al suelo:** «¡Cuidado con el suelo!» (si no se le ha avisado ya antes en la misión)
 - **Se detecta:** las tres torres caen, con el arma que sea. Si no usa la llamarada, el paso siguiente la pide.
 - **Al lograrlo:** «Las tres torres, fuera. Gran trabajo, Radiant.»
 
@@ -379,7 +379,7 @@ Mientras le fija, el rival se aparta un poco más, lo justo para que esa primera
 Vídeo: la guiada llega, el dragón esquiva en el último momento y ella pasa de largo.
 *«Te persigue y corre más que tú: huyendo no la pierdes. Se esquiva en el último momento.»*
 1. Mira la flecha roja: dice de dónde viene y a cuántos metros está.
-2. `[A] [D]` A menos de 300 m, esquiva a un lado, el que quieras.
+2. `[A] [D]` A menos de 400 m, esquiva a un lado, el que quieras.
 
 *«Si esquivas demasiado pronto, le da tiempo a corregir y te alcanza.»*
 
@@ -389,9 +389,9 @@ Al volver, la guiada sigue su camino. Las teclas, de momento, solo en la esquina
 
 `Panel: [A] [D] · LB RB  Esquivar` · en el centro, y latiendo, solo con el «¡AHORA!» · en verde: al esquivar
 
-El «¡AHORA!» corta lo que esté sonando y sale justo antes de los 300 m, contando con lo que se tarda en reaccionar.
+El «¡AHORA!» corta lo que esté sonando y sale justo antes de los 400 m, contando con lo que se tarda en reaccionar.
 - **El rival no recibe daño en este paso** (23-dic): los disparos le dan, pero no le hacen nada. El duelo es en 4.3.
-- **Se detecta:** la guiada se pierde sin darte. A menos de 300 m, esquivar funciona siempre: antes, viniendo de frente, a veces te alcanzaba igual (arreglado para todo el juego).
+- **Se detecta:** la guiada se pierde sin darte. A menos de 400 m (300 hasta el 26-dic), esquivar funciona siempre: antes, viniendo de frente, a veces te alcanzaba igual (arreglado para todo el juego).
 - **Si te da:** «Te ha dado, pero sigues en el aire. Espera a tenerla encima y quiebra de golpe.» El dragón lanza otra a los 5 s.
 - **Si te da por adelantarte:** «Demasiado pronto: te ha dado. Aguanta hasta oírme y quiebra de golpe.»
 - **La segunda vez:** «Casi. Viene otra: cuando me oigas, no lo pienses.»
